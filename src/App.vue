@@ -1,0 +1,189 @@
+<script setup>
+import { computed, ref, shallowRef, watch } from "vue"
+import { useMediaQuery } from "@vueuse/core"
+import { AnimatePresence, motion } from "motion-v"
+import { catalog, catalogError } from "./game/catalog.js"
+import { useKnown } from "./game/known.js"
+import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
+import { loadSettings, saveSettings } from "./game/settings.js"
+import { useInstall } from "./install.js"
+import HomeView from "./components/HomeView.vue"
+import SetupView from "./components/SetupView.vue"
+import DrillView from "./components/DrillView.vue"
+import SummaryView from "./components/SummaryView.vue"
+import KnownView from "./components/KnownView.vue"
+
+const screen = ref("home")
+const knownReturn = ref("home")
+const mode = ref("mc")
+const settings = ref(loadSettings())
+const round = shallowRef(null)
+const summary = shallowRef(null)
+const drillKey = ref(0)
+const { isKnown, mark } = useKnown()
+const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
+const { canInstall, offlineReady, isInstalled, online, install } = useInstall()
+
+const enter = computed(() => (reduce.value ? { opacity: 0 } : { opacity: 0, y: 10 }))
+const show = { opacity: 1, y: 0 }
+const leave = computed(() => (reduce.value ? { opacity: 0 } : { opacity: 0, y: -6 }))
+const screenMove = computed(() => (reduce.value ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }))
+
+const BACK_LABELS = { home: "Home", setup: "Settings", summary: "Score" }
+
+watch(screen, () => window.scrollTo(0, 0), { flush: "post" })
+
+function openMode(next) {
+  mode.value = next
+  screen.value = "setup"
+}
+
+function openKnown() {
+  knownReturn.value = screen.value
+  screen.value = "known"
+}
+
+function startRound({ difficulty, drafts }) {
+  settings.value = saveSettings({
+    ...settings.value,
+    [mode.value]: drafts,
+    lastLevel: { ...settings.value.lastLevel, [mode.value]: difficulty },
+  })
+  play(difficulty)
+}
+
+function play(difficulty) {
+  const config = settings.value[mode.value][difficulty]
+  const options = { mode: mode.value, difficulty, styles: config.styles, choices: config.choices }
+  const dealer = createDealer(playableCards(catalog, { ...options, topics: config.topics }), { isKnown })
+  if (!dealer.remaining()) {
+    screen.value = "setup"
+    return
+  }
+  round.value = {
+    mode: mode.value,
+    difficulty,
+    total: config.count === "endless" ? null : config.count,
+    draw() {
+      const card = dealer.next()
+      return card ? makeCardQuestion(card, catalog, options) : null
+    },
+  }
+  drillKey.value += 1
+  screen.value = "drill"
+}
+
+function finish(result) {
+  summary.value = result
+  screen.value = "summary"
+}
+
+function retry() {
+  play(round.value.difficulty)
+}
+</script>
+
+<template>
+  <div class="min-h-dvh">
+    <div
+      v-if="!online"
+      class="sticky top-0 z-30 bg-warn px-page pt-safe pb-1.5 text-center text-[0.8125rem] font-semibold text-white"
+    >
+      Offline. You're using the saved copy.
+    </div>
+
+    <main v-if="catalogError" class="page-wrap px-page pt-16">
+      <p class="text-[0.8125rem] font-semibold tracking-wide text-bad uppercase">Card data error</p>
+      <h1 class="text-large-title mt-1">Fix a card in src/data</h1>
+      <p class="mt-4 rounded-2xl bg-card p-4 font-mono text-[0.875rem] leading-relaxed">
+        {{ catalogError.message }}
+      </p>
+    </main>
+
+    <AnimatePresence v-else mode="wait">
+      <motion.div
+        v-if="screen === 'home'"
+        key="home"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <HomeView
+          :can-install="canInstall"
+          :offline-ready="offlineReady"
+          :is-installed="isInstalled"
+          @mode="openMode"
+          @known="openKnown"
+          @install="install"
+        />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'setup'"
+        :key="`setup-${mode}`"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <SetupView
+          :mode="mode"
+          :settings="settings"
+          @back="screen = 'home'"
+          @start="startRound"
+          @known="openKnown"
+        />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'drill'"
+        key="drill"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <DrillView
+          :key="drillKey"
+          :mode="round.mode"
+          :difficulty="round.difficulty"
+          :total="round.total"
+          :draw="round.draw"
+          @done="finish"
+          @exit="screen = 'setup'"
+          @known="mark"
+        />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'summary'"
+        key="summary"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <SummaryView
+          :summary="summary"
+          :mode="round.mode"
+          :difficulty="round.difficulty"
+          @retry="retry"
+          @setup="screen = 'setup'"
+          @home="screen = 'home'"
+        />
+      </motion.div>
+
+      <motion.div
+        v-else
+        key="known"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <KnownView :back-label="BACK_LABELS[knownReturn] ?? 'Back'" @back="screen = knownReturn" />
+      </motion.div>
+    </AnimatePresence>
+  </div>
+</template>

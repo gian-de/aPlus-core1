@@ -1,0 +1,156 @@
+<script setup>
+import { computed } from "vue"
+import { motion } from "motion-v"
+import { catalog } from "../game/catalog.js"
+import { exam } from "../data/index.js"
+import { useKnown } from "../game/known.js"
+
+defineProps({
+  canInstall: { type: Boolean, default: false },
+  offlineReady: { type: Boolean, default: false },
+  isInstalled: { type: Boolean, default: false },
+})
+
+const emit = defineEmits(["mode", "known", "install"])
+const { known } = useKnown()
+
+const modes = [
+  {
+    id: "mc",
+    title: "Multiple choice",
+    detail: "Pick the right answer. Easy lets you aim at exact topics.",
+    tint: "bg-accent",
+  },
+  {
+    id: "tf",
+    title: "True or false",
+    detail: "Endless statements. Fast taps to find what you don't know.",
+    tint: "bg-indigo",
+  },
+]
+
+const knownCount = computed(() => catalog.cards.filter((card) => known.value.has(card.id)).length)
+
+const domains = computed(() =>
+  catalog.domains.map((domain) => {
+    const cards = catalog.cards.filter((card) => card.domainId === domain.id)
+    const done = cards.filter((card) => known.value.has(card.id)).length
+    return { ...domain, total: cards.length, done, pct: cards.length ? (done / cards.length) * 100 : 0 }
+  }),
+)
+</script>
+
+<template>
+  <main class="page-wrap px-page pt-safe pb-safe">
+    <header class="pt-10">
+      <p class="text-[0.8125rem] font-semibold tracking-wide text-accent uppercase">
+        CompTIA {{ exam.code }}
+      </p>
+      <h1 class="text-large-title mt-0.5">{{ exam.title }}</h1>
+      <p class="mt-1 text-[0.9375rem] text-ink-2">
+        {{ catalog.cards.length - knownCount }} of {{ catalog.cards.length }} cards left to learn
+      </p>
+    </header>
+
+    <div class="mt-6 grid gap-3 sm:grid-cols-2">
+      <motion.button
+        v-for="(mode, index) in modes"
+        :key="mode.id"
+        type="button"
+        :initial="{ opacity: 0, y: 12 }"
+        :animate="{ opacity: 1, y: 0 }"
+        :transition="{ delay: index * 0.05, duration: 0.25 }"
+        :whilePress="{ scale: 0.98 }"
+        class="flex w-full min-w-0 items-start gap-4 rounded-3xl bg-card p-5 text-left"
+        @click="emit('mode', mode.id)"
+      >
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-xl text-white"
+          :class="mode.tint"
+          aria-hidden="true"
+        >
+          <svg v-if="mode.id === 'mc'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="5" cy="6.5" r="1.6" fill="currentColor" stroke="none" />
+            <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
+            <circle cx="5" cy="17.5" r="1.6" fill="currentColor" stroke="none" />
+            <path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3.5 12.5 3 3 5.5-7" />
+            <path d="m14.5 8.5 6 6M20.5 8.5l-6 6" />
+          </svg>
+        </span>
+        <span class="min-w-0 grow">
+          <span class="block text-[1.25rem] font-semibold leading-tight">{{ mode.title }}</span>
+          <span class="mt-1 block text-[0.9375rem] leading-snug text-ink-2">{{ mode.detail }}</span>
+        </span>
+      </motion.button>
+    </div>
+
+    <section class="mt-9">
+      <h2 class="section-label">Progress by domain</h2>
+      <div class="grouped divide-y divide-line">
+        <div v-for="domain in domains" :key="domain.id" class="px-4 py-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <p class="min-w-0 font-medium leading-snug">
+              <span class="text-ink-2 tabular-nums">{{ domain.id }}.</span> {{ domain.title }}
+            </p>
+            <p class="shrink-0 text-[0.875rem] text-ink-2 tabular-nums">{{ domain.done }}/{{ domain.total }}</p>
+          </div>
+          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
+            <div class="h-full rounded-full bg-accent transition-[width] duration-500" :style="{ width: `${domain.pct}%` }" />
+          </div>
+          <p class="mt-1.5 text-[0.8125rem] text-ink-2">{{ domain.weight }}% of the exam</p>
+        </div>
+      </div>
+      <p class="section-note">A card counts once you mark it known.</p>
+    </section>
+
+    <section class="mt-7">
+      <div class="grouped">
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill"
+          @click="emit('known')"
+        >
+          <span class="grow font-medium">Known list</span>
+          <span class="text-ink-2 tabular-nums">{{ knownCount }}</span>
+          <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
+            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <p class="section-note">Known cards stay out of every round until you restore them.</p>
+    </section>
+
+    <section class="mt-7">
+      <h2 class="section-label">Study offline</h2>
+      <div class="grouped px-4 py-3.5">
+        <p v-if="isInstalled" class="font-medium">Saved to this device.</p>
+        <button
+          v-else-if="canInstall"
+          type="button"
+          class="min-h-11 w-full rounded-xl bg-accent px-4 font-semibold text-on-accent active:opacity-80"
+          @click="emit('install')"
+        >
+          Install app
+        </button>
+        <div v-else class="space-y-1 text-[0.9375rem] leading-snug">
+          <p>iPhone: Share › Add to Home Screen</p>
+          <p class="text-ink-2">Chrome or Edge: the install icon in the address bar</p>
+        </div>
+        <p v-if="offlineReady" class="mt-2 text-[0.875rem] font-medium text-good">Works offline now.</p>
+      </div>
+    </section>
+
+    <p class="mt-8 px-4 text-center text-[0.8125rem] leading-relaxed text-ink-2">
+      Topics follow
+      <a
+        class="text-accent underline-offset-2 hover:underline"
+        href="https://www.professormesser.com/free-a-plus-training/220-1201/220-1201-video/220-1201-training-course/"
+        target="_blank"
+        rel="noopener"
+      >Professor Messer's free 220-1201 course</a>. Not affiliated with CompTIA or Professor Messer.
+    </p>
+  </main>
+</template>
