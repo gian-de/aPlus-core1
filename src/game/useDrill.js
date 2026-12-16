@@ -1,16 +1,41 @@
-import { computed, ref, shallowRef } from "vue"
+import { computed, onBeforeUnmount, ref, shallowRef } from "vue"
 import { gradeQuestion } from "./questions.js"
 
-export function useDrill({ draw, total = null, onFinish, onExit, onKnown }) {
+export function useDrill({ draw, total = null, onFinish, onExit, onKnown, celebrateMs = 400 }) {
   const question = shallowRef(draw())
   const picked = ref([])
   const result = ref(null)
   const score = ref({ correct: 0, wrong: 0, skipped: 0 })
   const log = ref([])
+  let holdToken = 0
+  let holdTimer = 0
 
   const answered = computed(() => score.value.correct + score.value.wrong + score.value.skipped)
   const position = computed(() => Math.min(answered.value + (result.value ? 0 : 1), total ?? Infinity))
   const canCheck = computed(() => question.value?.multi && picked.value.length > 0 && !result.value)
+
+  function holdDelay() {
+    if (typeof celebrateMs === "number") return celebrateMs
+    if (celebrateMs && typeof celebrateMs === "object" && "value" in celebrateMs) return celebrateMs.value
+    return 400
+  }
+
+  function cancelHold() {
+    holdToken += 1
+    if (holdTimer) clearTimeout(holdTimer)
+    holdTimer = 0
+  }
+
+  function holdThen(done) {
+    const token = ++holdToken
+    holdTimer = setTimeout(() => {
+      holdTimer = 0
+      if (token !== holdToken) return
+      done()
+    }, holdDelay())
+  }
+
+  onBeforeUnmount(cancelHold)
 
   function record(outcome) {
     const { cardId, kind, prompt, options } = question.value
@@ -42,11 +67,8 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown }) {
     if (result.value || !picked.value.length) return
     const graded = gradeQuestion(question.value, picked.value)
     record(graded.outcome)
-    if (graded.outcome === "correct") {
-      advance()
-      return
-    }
     result.value = graded
+    if (graded.outcome === "correct") holdThen(advance)
   }
 
   function choose(id) {
@@ -68,10 +90,11 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown }) {
   }
 
   function next() {
-    if (result.value) advance()
+    if (result.value && result.value.outcome !== "correct") advance()
   }
 
   function knowIt() {
+    if (result.value?.outcome === "correct") return
     onKnown(question.value.cardId)
     if (result.value) {
       advance()
@@ -88,6 +111,7 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown }) {
   }
 
   function quit() {
+    cancelHold()
     if (answered.value === 0) {
       onExit()
       return

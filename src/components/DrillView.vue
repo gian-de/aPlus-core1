@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from "vue"
+import { useMediaQuery } from "@vueuse/core"
 import AppBar from "./AppBar.vue"
 import NoteCard from "./NoteCard.vue"
 import { catalog } from "../game/catalog.js"
@@ -15,14 +16,34 @@ const props = defineProps({
 
 const emit = defineEmits(["done", "exit", "known"])
 
-const { question, picked, result, score, answered, position, canCheck, choose, submit, dontKnow, next, knowIt, quit } =
-  useDrill({
-    draw: props.draw,
-    total: props.total,
-    onFinish: (summary) => emit("done", summary),
-    onExit: () => emit("exit"),
-    onKnown: (cardId) => emit("known", cardId),
-  })
+const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
+const celebrateMs = computed(() => (reduce.value ? 180 : 400))
+
+const {
+  question,
+  picked,
+  result,
+  score,
+  answered,
+  position,
+  canCheck,
+  choose,
+  submit,
+  dontKnow,
+  next,
+  knowIt,
+  quit,
+} = useDrill({
+  draw: props.draw,
+  total: props.total,
+  celebrateMs,
+  onFinish: (summary) => emit("done", summary),
+  onExit: () => emit("exit"),
+  onKnown: (cardId) => emit("known", cardId),
+})
+
+const missed = computed(() => score.value.wrong + score.value.skipped)
+const correct = computed(() => result.value?.outcome === "correct")
 
 const binary = computed(() => props.mode === "tf")
 const title = computed(() => `${props.difficulty === "hard" ? "Hard" : "Easy"} · ${binary.value ? "True or false" : "Multiple choice"}`)
@@ -69,6 +90,7 @@ function onKey(event) {
   if (event.metaKey || event.ctrlKey || event.altKey) return
   if (event.target instanceof HTMLInputElement) return
   const key = event.key.toLowerCase()
+  if (correct.value) return
   if (result.value) {
     if (key === "enter" || key === " ") {
       event.preventDefault()
@@ -100,7 +122,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
     <AppBar :title="title" back-label="End" @back="quit">
       <button
         type="button"
-        class="-mr-2 flex min-h-11 items-center rounded-lg px-2 text-[1.0625rem] text-accent active:opacity-50"
+        class="-mr-2 flex min-h-11 items-center rounded-lg px-2 text-[1.0625rem] text-accent active:opacity-50 disabled:opacity-40"
+        :disabled="correct"
         @click="knowIt"
       >
         Know it
@@ -108,19 +131,31 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
     </AppBar>
 
     <div v-if="total" class="h-1 bg-fill" aria-hidden="true">
-      <div class="h-full bg-accent transition-[width] duration-200" :style="{ width: `${(answered / total) * 100}%` }" />
+      <div
+        class="h-full transition-[width,background-color] duration-200"
+        :class="correct ? 'bg-good' : 'bg-accent'"
+        :style="{ width: `${(answered / total) * 100}%` }"
+      />
     </div>
 
     <main class="page-wrap px-page pt-5 pb-safe">
-      <div class="flex items-baseline justify-between gap-3 text-[0.8125rem] text-ink-2">
-        <p class="min-w-0 truncate font-medium tracking-wide uppercase">{{ question.topicTitle }}</p>
-        <p class="shrink-0 tabular-nums">
-          <template v-if="total">{{ position }} of {{ total }}</template>
+      <div class="text-[0.8125rem] text-ink-2">
+        <p class="flex items-baseline justify-end gap-2.5 tabular-nums whitespace-nowrap">
+          <template v-if="total">
+            <span>
+              <span class="font-semibold text-good">{{ score.correct }}</span> right
+              <span class="text-ink-3" aria-hidden="true"> · </span>
+              <span class="font-semibold text-bad">{{ missed }}</span> wrong
+            </span>
+            <span class="font-medium text-ink">{{ position }} of {{ total }}</span>
+          </template>
           <template v-else>
             <span class="text-good">{{ score.correct }} right</span>
-            · <span>{{ score.wrong + score.skipped }} missed</span>
+            <span class="text-ink-3" aria-hidden="true">·</span>
+            <span>{{ missed }} missed</span>
           </template>
         </p>
+        <p class="mt-1 truncate font-medium tracking-wide uppercase">{{ question.topicTitle }}</p>
       </div>
 
       <p class="mt-5 text-[0.9375rem] font-medium text-ink-2">{{ question.ask }}</p>
@@ -134,6 +169,24 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
       >
         {{ question.prompt }}
       </h2>
+
+      <p
+        v-if="correct"
+        class="correct-pop mt-3 inline-flex items-center gap-1.5 rounded-full bg-good px-3 py-1 text-[0.9375rem] font-semibold text-on-good"
+        role="status"
+      >
+        <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
+          <path
+            d="m3.2 8.3 3.1 3.1 6.5-7"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Correct
+      </p>
 
       <div
         :key="question.id"
@@ -184,7 +237,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
         </button>
       </template>
 
-      <template v-else>
+      <template v-else-if="!correct">
         <section class="mt-5 rounded-2xl bg-card p-4" role="status">
           <p class="font-semibold" :class="result.outcome === 'skipped' ? 'text-warn' : 'text-bad'">{{ verdict }}</p>
           <p v-if="tfLine" class="mt-1 leading-snug">{{ tfLine }}</p>
