@@ -392,7 +392,7 @@ export default {
           nameAsk: "Which slot or bus?",
           cards: [
             { term: "PCI", full: "Peripheral Component Interconnect", def: "Legacy parallel 32-bit expansion bus; shared bandwidth.", near: ["PCIe"] },
-            { term: "PCIe", full: "PCI Express", def: "Serial point-to-point lanes; x1, x4, x8, x16 slots.", near: ["PCI"] },
+            { term: "PCIe", full: "Peripheral Component Interconnect Express", def: "Serial point-to-point lanes; x1, x4, x8, x16 slots.", near: ["PCI"] },
             { term: "PCIe x16 slot", def: "Longest slot; graphics cards go here.", near: ["PCIe x1 slot"] },
             { term: "PCIe x1 slot", def: "Shortest slot; small cards like NICs and sound cards.", near: ["PCIe x16 slot"] },
             { term: "PCIe lane", def: "One send and one receive pair; more lanes, more bandwidth." },

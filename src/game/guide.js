@@ -1,56 +1,60 @@
-import { extraAbbreviations, tables } from "../data/guide.js"
+import { abbreviations, extraAbbreviations, tables } from "../data/guide.js"
 
 const MISSING = "—"
+const CARD_COLUMNS = { full: "Stands for", def: "What it does" }
 
 function need(condition, message) {
   if (!condition) throw new Error(message)
+}
+
+function valueOf(card, key) {
+  if (key === "full") return card.full
+  if (key === "def") return card.def
+  return card.values[key]
 }
 
 function buildTable(spec, catalog) {
   const topic = catalog.topicById.get(spec.topic)
   need(topic, `Study guide table "${spec.id}" points at missing topic "${spec.topic}".`)
   const keys = spec.columns ?? Object.keys(topic.fields)
-  for (const key of keys) {
-    need(key === "full" || topic.fields[key], `Study guide table "${spec.id}": ${spec.topic} has no ${key} field.`)
+  for (const key of [...keys, ...(spec.sub ? [spec.sub] : [])]) {
+    need(CARD_COLUMNS[key] || topic.fields[key], `Study guide table "${spec.id}": ${spec.topic} has no ${key} field.`)
   }
   need(!spec.lead || keys.includes(spec.lead), `Study guide table "${spec.id}" leads with a column it doesn't show.`)
-  need(!spec.sub || topic.fields[spec.sub], `Study guide table "${spec.id}": ${spec.topic} has no ${spec.sub} field.`)
 
-  const fieldColumns = keys.map((key) => ({ key, label: key === "full" ? "Stands for" : topic.fields[key].label }))
+  const fieldColumns = keys.map((key) => ({ key, label: CARD_COLUMNS[key] ?? topic.fields[key].label }))
   const term = { key: "term", label: spec.termLabel ?? "Term" }
   const columns = spec.lead
     ? [fieldColumns.find((column) => column.key === spec.lead), term, ...fieldColumns.filter((column) => column.key !== spec.lead)]
     : [term, ...fieldColumns]
 
-  const specKeys = [...keys.filter((key) => key !== "full"), ...(spec.sub ? [spec.sub] : [])]
+  // A spelled-out name alone doesn't earn a card a row; it needs a spec value or its def.
+  const rowKeys = [...keys, ...(spec.sub ? [spec.sub] : [])].filter((key) => key !== "full")
   const rows = topic.cards
-    .filter((card) => specKeys.some((key) => card.values[key]))
+    .filter((card) => rowKeys.some((key) => valueOf(card, key)))
     .map((card) => ({
       id: card.id,
-      sub: spec.sub ? card.values[spec.sub] ?? "" : "",
-      cells: columns.map((column) => {
-        if (column.key === "term") return card.term
-        if (column.key === "full") return card.full ?? MISSING
-        return card.values[column.key] ?? MISSING
-      }),
+      sub: spec.sub ? valueOf(card, spec.sub) ?? "" : "",
+      cells: columns.map((column) => (column.key === "term" ? card.term : valueOf(card, column.key) ?? MISSING)),
     }))
   need(rows.length >= 2, `Study guide table "${spec.id}" has fewer than 2 rows.`)
 
   return { kind: "table", id: spec.id, label: spec.label, title: spec.title, note: spec.note ?? "", columns, rows }
 }
 
-export function abbreviationList(catalog, extras = extraAbbreviations) {
-  const seen = new Set()
-  const list = []
-  for (const entry of [...catalog.cards.filter((card) => card.full), ...extras]) {
-    const key = `${entry.abbr.toLowerCase()}|${entry.full.toLowerCase()}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    list.push({ abbr: entry.abbr, full: entry.full })
-  }
-  return list.sort(
-    (a, b) => a.abbr.localeCompare(b.abbr, "en", { sensitivity: "base", numeric: true }) || a.full.localeCompare(b.full),
-  )
+export function abbreviationList(catalog, { pick = abbreviations, extras = extraAbbreviations } = {}) {
+  need(new Set(pick).size === pick.length, "The study guide abbreviation list has a duplicate.")
+  return pick
+    .map((abbr) => {
+      const fulls = new Set([
+        ...catalog.cards.filter((card) => card.abbr === abbr).map((card) => card.full),
+        ...extras.filter((entry) => entry.abbr === abbr).map((entry) => entry.full),
+      ])
+      need(fulls.size, `Abbreviation "${abbr}" has no full name. Add full to its card or to extraAbbreviations.`)
+      need(fulls.size === 1, `Abbreviation "${abbr}" has more than one full name: ${[...fulls].join(" / ")}.`)
+      return { abbr, full: [...fulls][0] }
+    })
+    .sort((a, b) => a.abbr.localeCompare(b.abbr, "en", { sensitivity: "base", numeric: true }))
 }
 
 function groupByLetter(list) {
@@ -65,16 +69,16 @@ function groupByLetter(list) {
   return groups
 }
 
-export function buildGuide(catalog, { specs = tables, extras = extraAbbreviations } = {}) {
+export function buildGuide(catalog, { specs = tables, pick = abbreviations, extras = extraAbbreviations } = {}) {
   const sections = specs.map((spec) => buildTable(spec, catalog))
-  const abbreviations = abbreviationList(catalog, extras)
+  const list = abbreviationList(catalog, { pick, extras })
   sections.push({
     kind: "abbr",
     id: "abbr",
     label: "Abbreviations",
     title: "Abbreviations",
-    note: `${abbreviations.length} spelled out, A to Z.`,
-    groups: groupByLetter(abbreviations),
+    note: `The ${list.length} most common, A to Z.`,
+    groups: groupByLetter(list),
   })
   return sections
 }

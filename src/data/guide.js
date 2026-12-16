@@ -1,8 +1,9 @@
-// Study guide tables. Each one lays out a topic's spec fields in card order.
-// `lead` puts that field before the term; `sub` shows a field under the term;
-// `full` is the card's spelled-out name.
+// Study guide tables. Each one lays out a topic's cards in card order.
+// Columns are spec fields, plus `full` (spelled-out name) and `def` (the card's note).
+// `lead` puts that column before the term; `sub` shows a value under the term.
 export const tables = [
   { id: "ports", label: "Ports", title: "Port numbers", topic: "ports", termLabel: "Protocol", lead: "port", columns: ["port", "full"], note: "Lowest to highest." },
+  { id: "dns", label: "DNS", title: "DNS records", topic: "dns-records", termLabel: "Record", sub: "full", columns: ["def"], note: "SPF, DKIM, and DMARC are stored as TXT records." },
   { id: "wifi", label: "Wi-Fi", title: "Wi-Fi standards", topic: "wifi-standards", termLabel: "Standard", sub: "gen", columns: ["band", "speed"], note: "Oldest to newest." },
   { id: "cat", label: "Cat cables", title: "Twisted pair categories", topic: "cat-cables", termLabel: "Category", note: "Distance is the longest run at the top speed." },
   { id: "t568", label: "T568A/B", title: "T568A and T568B pinouts", topic: "t568", termLabel: "Pin", note: "Only pins 1, 2, 3, and 6 change between the two." },
@@ -16,39 +17,29 @@ export const tables = [
   { id: "boards", label: "Boards", title: "Motherboard sizes", topic: "form-factors", termLabel: "Form factor" },
 ]
 
-// Abbreviations that show up in the cards without having a card of their own.
+// The abbreviations worth memorizing. Full names come from the cards, or from
+// extraAbbreviations for the ones without a card of their own.
+export const abbreviations = [
+  // Networking
+  "TCP", "UDP", "IP", "DHCP", "DNS", "FTP", "SSH", "SMTP", "POP3", "IMAP", "HTTP", "HTTPS",
+  "LDAP", "SMB", "RDP", "NAT", "APIPA", "VLAN", "VPN", "LAN", "WAN", "SAN", "WLAN", "DSL",
+  "NFC", "RFID", "NIC", "PoE", "QoS", "VoIP", "MAC", "SSL", "TLS", "IoT",
+  // Hardware
+  "CPU", "GPU", "RAM", "ECC", "DIMM", "SO-DIMM", "DDR", "HDD", "SSD", "NVMe", "SATA", "RAID",
+  "PCIe", "USB", "HDMI", "VGA", "BIOS", "UEFI", "POST", "CMOS", "TPM", "PSU", "LCD", "OLED",
+  "IPS", "UTP", "STP", "RJ45",
+  // Mobile, cloud, troubleshooting
+  "GPS", "SIM", "MDM", "BYOD", "VM", "VDI", "IaaS", "PaaS", "SaaS", "BSOD", "S.M.A.R.T.",
+]
+
 export const extraAbbreviations = [
-  { abbr: "AC", full: "Alternating Current" },
-  { abbr: "AFP", full: "Apple Filing Protocol" },
-  { abbr: "AHCI", full: "Advanced Host Controller Interface" },
-  { abbr: "CIFS", full: "Common Internet File System" },
-  { abbr: "CMYK", full: "Cyan, Magenta, Yellow, Key (black)" },
-  { abbr: "DC", full: "Direct Current" },
   { abbr: "DDR", full: "Double Data Rate" },
-  { abbr: "DOCSIS", full: "Data Over Cable Service Interface Specification" },
-  { abbr: "DPI", full: "Dots Per Inch" },
-  { abbr: "DRAM", full: "Dynamic Random-Access Memory" },
-  { abbr: "EMI", full: "Electromagnetic Interference" },
-  { abbr: "GPT", full: "GUID Partition Table" },
   { abbr: "GPU", full: "Graphics Processing Unit" },
-  { abbr: "IPS", full: "Intrusion Prevention System" },
-  { abbr: "ISP", full: "Internet Service Provider" },
   { abbr: "MAC", full: "Media Access Control" },
-  { abbr: "MIMO", full: "Multiple Input, Multiple Output" },
-  { abbr: "MU-MIMO", full: "Multi-User MIMO" },
-  { abbr: "NFS", full: "Network File System" },
-  { abbr: "OFDMA", full: "Orthogonal Frequency-Division Multiple Access" },
   { abbr: "PoE", full: "Power over Ethernet" },
-  { abbr: "PPI", full: "Pixels Per Inch" },
-  { abbr: "PTZ", full: "Pan-Tilt-Zoom" },
-  { abbr: "PWM", full: "Pulse-Width Modulation" },
   { abbr: "QoS", full: "Quality of Service" },
   { abbr: "RAID", full: "Redundant Array of Independent Disks" },
-  { abbr: "RISC", full: "Reduced Instruction Set Computer" },
-  { abbr: "RPM", full: "Revolutions Per Minute" },
   { abbr: "SATA", full: "Serial ATA" },
-  { abbr: "SCSI", full: "Small Computer System Interface" },
-  { abbr: "SIEM", full: "Security Information and Event Management" },
   { abbr: "SSL", full: "Secure Sockets Layer" },
   { abbr: "TLS", full: "Transport Layer Security" },
   { abbr: "USB", full: "Universal Serial Bus" },

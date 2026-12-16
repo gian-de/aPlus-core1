@@ -33,14 +33,34 @@ test("Wi-Fi runs oldest to newest and cables show speed and distance", () => {
   assert.deepEqual(byId.get("cat").rows.find((row) => row.cells[0] === "Cat 6").cells, ["Cat 6", "10 Gbps", "55 m"])
 })
 
-test("abbreviations are unique, sorted, and include common extras", () => {
+test("DNS records show the spelled-out name and what each one does", () => {
+  const dns = byId.get("dns")
+  assert.deepEqual(
+    dns.columns.map((column) => column.key),
+    ["term", "def"],
+  )
+  const cname = dns.rows.find((row) => row.cells[0] === "CNAME record")
+  assert.equal(cname.sub, "Canonical Name")
+  for (const term of ["A record", "AAAA record", "MX record", "TXT record", "SPF", "DKIM", "DMARC"]) {
+    assert.ok(dns.rows.some((row) => row.cells[0] === term), term)
+  }
+})
+
+test("abbreviations are a short, sorted list of the essentials", () => {
   const list = abbreviationList(catalog)
-  const keys = list.map((entry) => `${entry.abbr}|${entry.full}`)
-  assert.equal(new Set(keys).size, keys.length)
   const abbrs = list.map((entry) => entry.abbr)
+  assert.ok(list.length >= 60 && list.length <= 80, `${list.length} abbreviations`)
   assert.deepEqual(abbrs, [...abbrs].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true })))
   for (const abbr of ["SSH", "SSL", "DHCP", "ECC", "RAID"]) assert.ok(abbrs.includes(abbr), abbr)
-  assert.equal(list.filter((entry) => entry.abbr === "IPS").length, 2)
+  assert.equal(list.find((entry) => entry.abbr === "IPS").full, "In-Plane Switching")
+})
+
+test("a missing or doubled abbreviation is reported with a readable message", () => {
+  assert.throws(() => abbreviationList(catalog, { pick: ["XYZ"] }), /"XYZ" has no full name/)
+  assert.throws(
+    () => abbreviationList(catalog, { pick: ["IPS"], extras: [{ abbr: "IPS", full: "Intrusion Prevention System" }] }),
+    /"IPS" has more than one full name/,
+  )
 })
 
 test("a bad study guide table is reported with a readable message", () => {

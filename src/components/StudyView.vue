@@ -74,6 +74,7 @@ function cellClass(section, column, index) {
   }
   if (column.key === "term") return "font-semibold"
   if (column.key === "full") return "text-[0.875rem] text-ink-2"
+  if (column.key === "def") return ""
   return "whitespace-nowrap tabular-nums"
 }
 
