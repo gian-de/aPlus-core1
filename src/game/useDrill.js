@@ -13,8 +13,10 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown }) {
   const canCheck = computed(() => question.value?.multi && picked.value.length > 0 && !result.value)
 
   function record(outcome) {
+    const { cardId, kind, prompt, options } = question.value
+    const pickedLabels = options.filter((option) => picked.value.includes(option.id)).map((option) => option.label)
     score.value = { ...score.value, [outcome]: score.value[outcome] + 1 }
-    log.value = [...log.value, { cardId: question.value.cardId, outcome }]
+    log.value = [...log.value, { cardId, outcome, kind, prompt, picked: outcome === "skipped" ? [] : pickedLabels }]
   }
 
   function finish(endedEarly) {

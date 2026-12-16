@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue"
 import AppBar from "./AppBar.vue"
+import NoteCard from "./NoteCard.vue"
 import { catalog } from "../game/catalog.js"
 import { useKnown } from "../game/known.js"
 
@@ -65,10 +66,7 @@ function restoreAll() {
               </p>
               <ul class="divide-y divide-line">
                 <li v-for="card in item.cards" :key="card.id" class="flex items-center gap-3 px-4 py-3">
-                  <div class="min-w-0 grow">
-                    <p class="font-medium leading-snug">{{ card.term }}</p>
-                    <p class="text-[0.875rem] leading-snug text-ink-2">{{ card.def }}</p>
-                  </div>
+                  <NoteCard :card="card" class="min-w-0 grow" />
                   <button
                     type="button"
                     class="shrink-0 rounded-full bg-fill px-3 py-1.5 text-[0.875rem] font-semibold text-accent active:opacity-60"

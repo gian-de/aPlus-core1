@@ -12,6 +12,7 @@ import SetupView from "./components/SetupView.vue"
 import DrillView from "./components/DrillView.vue"
 import SummaryView from "./components/SummaryView.vue"
 import KnownView from "./components/KnownView.vue"
+import StudyView from "./components/StudyView.vue"
 
 const screen = ref("home")
 const knownReturn = ref("home")
@@ -114,9 +115,21 @@ function retry() {
           :offline-ready="offlineReady"
           :is-installed="isInstalled"
           @mode="openMode"
+          @guide="screen = 'guide'"
           @known="openKnown"
           @install="install"
         />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'guide'"
+        key="guide"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <StudyView @back="screen = 'home'" />
       </motion.div>
 
       <motion.div

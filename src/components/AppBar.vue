@@ -35,5 +35,6 @@ defineEmits(["back"])
         <slot />
       </div>
     </div>
+    <slot name="below" />
   </header>
 </template>

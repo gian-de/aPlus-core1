@@ -18,7 +18,13 @@ const facts = computed(() => {
 
 <template>
   <div>
-    <p class="text-[1.0625rem] font-semibold leading-snug">{{ card.term }}</p>
+    <p class="text-[1.0625rem] font-semibold leading-snug">
+      {{ card.term
+      }}<span v-if="card.full && card.abbr === card.term" class="font-normal text-ink-2"> — {{ card.full }}</span>
+    </p>
+    <p v-if="card.full && card.abbr !== card.term" class="text-[0.9375rem] leading-snug text-ink-2">
+      {{ card.abbr }} — {{ card.full }}
+    </p>
     <div v-if="facts.length" class="mt-1.5 flex flex-wrap gap-1.5">
       <span
         v-for="fact in facts"

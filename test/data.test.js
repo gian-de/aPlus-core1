@@ -33,6 +33,13 @@ test("no def gives away its own term", () => {
   assert.deepEqual(leaks, [])
 })
 
+test("no def repeats its spelled-out name", () => {
+  const repeats = catalog.cards
+    .filter((card) => card.full && card.def.toLowerCase().includes(card.full.toLowerCase()))
+    .map((card) => `${card.id}: ${card.def}`)
+  assert.deepEqual(repeats, [])
+})
+
 test("every spec field has at least two different values", () => {
   for (const topic of catalog.topics) {
     for (const key of Object.keys(topic.fields)) {
@@ -50,6 +57,10 @@ test("bad data is reported with a readable message", () => {
   const unknownField = structuredClone(data)
   unknownField[0].objectives[0].topics[0].cards[0].port = "22"
   assert.throws(() => buildCatalog(unknownField), /has no port field/)
+
+  const strayAbbr = structuredClone(data)
+  Object.assign(strayAbbr[0].objectives[0].topics[0].cards[0], { abbr: "XYZ", full: "Nope" })
+  assert.throws(() => buildCatalog(strayAbbr), /abbr "XYZ" isn't part of its term/)
 })
 
 test("topic and card counts by domain", () => {

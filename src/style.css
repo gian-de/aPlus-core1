@@ -13,6 +13,7 @@
   --accent: #007aff;
   --on-accent: #ffffff;
   --indigo: #5856d6;
+  --teal: #30b0c7;
   --good: #248a3d;
   --on-good: #ffffff;
   --bad: #d70015;
@@ -35,6 +36,7 @@
     --accent: #0a84ff;
     --on-accent: #ffffff;
     --indigo: #5e5ce6;
+    --teal: #40c8e0;
     --good: #30d158;
     --on-good: #000000;
     --bad: #ff453a;
@@ -60,6 +62,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-indigo: var(--indigo);
+  --color-teal: var(--teal);
   --color-good: var(--good);
   --color-on-good: var(--on-good);
   --color-bad: var(--bad);

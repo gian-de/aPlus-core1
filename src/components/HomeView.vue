@@ -11,10 +11,16 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "known", "install"])
+const emit = defineEmits(["mode", "guide", "known", "install"])
 const { known } = useKnown()
 
 const modes = [
+  {
+    id: "guide",
+    title: "Study guide",
+    detail: "Ports, Wi-Fi, cables, and abbreviations laid out to scan.",
+    tint: "bg-teal",
+  },
   {
     id: "mc",
     title: "Multiple choice",
@@ -62,14 +68,19 @@ const domains = computed(() =>
         :transition="{ delay: index * 0.05, duration: 0.25 }"
         :whilePress="{ scale: 0.98 }"
         class="flex w-full min-w-0 items-start gap-4 rounded-3xl bg-card p-5 text-left"
-        @click="emit('mode', mode.id)"
+        :class="{ 'sm:col-span-2': mode.id === 'guide' }"
+        @click="mode.id === 'guide' ? emit('guide') : emit('mode', mode.id)"
       >
         <span
           class="grid size-11 shrink-0 place-items-center rounded-xl text-white"
           :class="mode.tint"
           aria-hidden="true"
         >
-          <svg v-if="mode.id === 'mc'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <svg v-if="mode.id === 'guide'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2Z" />
+            <path d="M12 6.5v13" />
+          </svg>
+          <svg v-else-if="mode.id === 'mc'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="5" cy="6.5" r="1.6" fill="currentColor" stroke="none" />
             <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
             <circle cx="5" cy="17.5" r="1.6" fill="currentColor" stroke="none" />

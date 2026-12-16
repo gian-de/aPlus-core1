@@ -22,13 +22,22 @@ const pct = computed(() =>
 const cards = computed(() => {
   const byCard = new Map()
   for (const entry of props.summary.log) {
-    const row = byCard.get(entry.cardId) ?? { card: catalog.cardById.get(entry.cardId), right: 0, missed: 0 }
+    const row = byCard.get(entry.cardId) ?? { card: catalog.cardById.get(entry.cardId), right: 0, missed: 0, miss: null }
     if (entry.outcome === "correct") row.right += 1
-    else row.missed += 1
+    else {
+      row.missed += 1
+      row.miss = entry
+    }
     byCard.set(entry.cardId, row)
   }
   return [...byCard.values()].filter((row) => row.card)
 })
+
+function missLine(miss) {
+  if (miss.outcome === "skipped") return "You didn't know this one."
+  if (miss.kind === "tf") return `You said ${miss.picked[0] ?? "nothing"} to “${miss.prompt}”`
+  return `You picked: ${miss.picked.join(", ")}`
+}
 
 const missed = computed(() => cards.value.filter((row) => row.missed > 0))
 const right = computed(() => cards.value.filter((row) => row.missed === 0))
@@ -88,10 +97,24 @@ function markAllRight() {
       </div>
 
       <section v-if="missed.length" class="mt-8">
-        <h2 class="section-label">Review · {{ missed.length }}</h2>
+        <h2 class="flex items-center gap-1.5 px-4 pb-1.5 text-[0.8125rem] font-semibold tracking-[0.02em] text-bad uppercase">
+          <svg viewBox="0 0 20 20" class="size-4" aria-hidden="true">
+            <circle cx="10" cy="10" r="10" fill="currentColor" />
+            <path d="m6.5 6.5 7 7m0-7-7 7" stroke="var(--card)" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+          Got wrong · {{ missed.length }}
+        </h2>
         <ul class="grouped divide-y divide-line">
           <li v-for="row in missed" :key="row.card.id" class="flex items-start gap-3 px-4 py-3.5">
-            <NoteCard :card="row.card" class="min-w-0 grow" />
+            <div class="min-w-0 grow">
+              <NoteCard :card="row.card" />
+              <p
+                class="mt-1.5 text-[0.875rem] leading-snug"
+                :class="row.miss.outcome === 'skipped' ? 'text-warn' : 'text-bad'"
+              >
+                {{ missLine(row.miss) }}
+              </p>
+            </div>
             <button
               type="button"
               class="shrink-0 rounded-full px-3 py-1.5 text-[0.875rem] font-semibold"
@@ -107,7 +130,13 @@ function markAllRight() {
 
       <section v-if="right.length" class="mt-8">
         <div class="flex items-end justify-between gap-3 px-4 pb-1.5">
-          <h2 class="text-[0.8125rem] tracking-[0.02em] text-ink-2 uppercase">Got right · {{ right.length }}</h2>
+          <h2 class="flex items-center gap-1.5 text-[0.8125rem] font-semibold tracking-[0.02em] text-good uppercase">
+            <svg viewBox="0 0 20 20" class="size-4" aria-hidden="true">
+              <circle cx="10" cy="10" r="10" fill="currentColor" />
+              <path d="m6 10.5 2.6 2.6L14 7.5" fill="none" stroke="var(--card)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Got right · {{ right.length }}
+          </h2>
           <button
             v-if="rightUnknown.length"
             type="button"
@@ -120,8 +149,11 @@ function markAllRight() {
         <ul class="grouped divide-y divide-line">
           <li v-for="row in right" :key="row.card.id" class="flex items-center gap-3 px-4 py-3">
             <div class="min-w-0 grow">
-              <p class="font-medium leading-snug">{{ row.card.term }}</p>
-              <p class="truncate text-[0.875rem] text-ink-2">{{ row.card.def }}</p>
+              <p class="font-medium leading-snug">
+                {{ row.card.term
+                }}<span v-if="row.card.full" class="font-normal text-ink-2"> — {{ row.card.abbr === row.card.term ? row.card.full : `${row.card.abbr}: ${row.card.full}` }}</span>
+              </p>
+              <p class="line-clamp-2 text-[0.875rem] leading-snug text-ink-2">{{ row.card.def }}</p>
             </div>
             <button
               type="button"
