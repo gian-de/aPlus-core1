@@ -138,7 +138,7 @@ test("grading needs every right answer and nothing else", () => {
 
 test("the dealer covers every card before repeating and skips known cards", () => {
   const cards = playableCards(catalog, { mode: "mc", difficulty: "easy", styles: STYLE_IDS, topics: ["ports"] })
-  assert.equal(cards.length, 14)
+  assert.equal(cards.length, 16)
 
   const dealer = createDealer(cards, { rng: seeded(1) })
   const firstPass = Array.from({ length: cards.length }, () => dealer.next().id)
@@ -148,7 +148,7 @@ test("the dealer covers every card before repeating and skips known cards", () =
   const filtered = createDealer(cards, { rng: seeded(2), isKnown: (id) => known.has(id) })
   const dealt = Array.from({ length: 12 }, () => filtered.next().id)
   assert.ok(dealt.every((id) => !known.has(id)))
-  assert.equal(filtered.remaining(), 4)
+  assert.equal(filtered.remaining(), 6)
 
   const allKnown = createDealer(cards, { isKnown: () => true })
   assert.equal(allKnown.next(), null)
@@ -160,6 +160,6 @@ test("topic filters limit the playable cards", () => {
   const raid = playableCards(catalog, { mode: "tf", difficulty: "hard", topics: ["raid"] })
   assert.deepEqual(
     raid.map((card) => card.term),
-    ["RAID 0", "RAID 1", "RAID 5", "RAID 6", "RAID 10 (1+0)"],
+    ["RAID 0", "RAID 1", "RAID 5", "RAID 6", "RAID 10 (1+0)", "Hot spare"],
   )
 })
