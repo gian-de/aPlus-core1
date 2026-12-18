@@ -1,4 +1,4 @@
-import { byCloseness, fill, pickOne, shuffle, unique } from "./model.js"
+import { byCloseness, displayTerm, fill, pickOne, shuffle, unique } from "./model.js"
 
 export const QUESTION_MAX = 200
 
@@ -115,7 +115,7 @@ function defineQuestion(card, ctx) {
   )
   return {
     ask: "What is it?",
-    prompt: card.term,
+    prompt: displayTerm(card),
     promptKind: "term",
     multi: false,
     options: withIds(assemble({ correct: card.def, wrong, choices, difficulty, allowNone: true, rng })),
@@ -160,7 +160,7 @@ function fieldQuestion(card, ctx) {
   const wrong = wrongValues(card, topic, key, catalog, difficulty, rng)
   return {
     ask: field.ask,
-    prompt: card.term,
+    prompt: displayTerm(card),
     promptKind: "term",
     multi: false,
     options: withIds(assemble({ correct: value, wrong, choices, difficulty, allowNone: true, rng })),

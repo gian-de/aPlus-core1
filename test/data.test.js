@@ -15,6 +15,33 @@ test("the card data builds", () => {
   assert.ok(catalog.cards.length > 300)
 })
 
+test("every miss note explains the idea without repeating the quiz line", () => {
+  const missing = []
+  const echoes = []
+  const thin = []
+  for (const card of catalog.cards) {
+    if (!card.why) missing.push(card.id)
+    else {
+      if (card.why.includes(card.def.replace(/\.$/, ""))) echoes.push(card.id)
+      if (wordCount(card.why) < 25) thin.push(`${card.id} (${wordCount(card.why)})`)
+    }
+  }
+  assert.deepEqual(missing, [])
+  assert.deepEqual(echoes, [])
+  assert.deepEqual(thin, [])
+
+  const dynamic = catalog.cardById.get("ip-basics/dynamic-ip").why
+  assert.match(dynamic, /DHCP \(Dynamic Host Configuration Protocol\)/)
+  assert.match(dynamic, /NAT \(Network Address Translation\)/)
+  assert.doesNotMatch(dynamic, /Leased automatically by DHCP/)
+
+  const linkLocal = catalog.cardById.get("ip-ranges/ipv6-link-local").why
+  assert.match(linkLocal, /fe80::\/10/)
+  assert.match(linkLocal, /::1/)
+  assert.match(linkLocal, /169\.254\.0\.0\/16/)
+  assert.match(linkLocal, /APIPA \(Automatic Private IP Addressing\)/)
+})
+
 test("every def stays short", () => {
   const long = catalog.cards
     .filter((card) => wordCount(card.def) > MAX_WORDS)

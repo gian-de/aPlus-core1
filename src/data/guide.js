@@ -10,7 +10,7 @@ export const tables = [
   { id: "usb", label: "USB", title: "USB and Thunderbolt", topic: "peripheral-cables", termLabel: "Interface" },
   { id: "sata", label: "SATA", title: "SATA revisions", topic: "storage-cables", termLabel: "Revision" },
   { id: "poe", label: "PoE", title: "Power over Ethernet", topic: "poe", termLabel: "Standard" },
-  { id: "ranges", label: "IP ranges", title: "Special address ranges", topic: "ip-ranges", termLabel: "Name" },
+  { id: "ranges", label: "IP ranges", title: "Special address ranges", topic: "ip-ranges", termLabel: "Name", lead: "range", columns: ["range"], note: "Memorize the number with the name." },
   { id: "ddr", label: "DDR", title: "DDR pin counts", topic: "ddr", termLabel: "Generation" },
   { id: "raid", label: "RAID", title: "RAID levels", topic: "raid", termLabel: "Level" },
   { id: "discs", label: "Discs", title: "Optical disc capacity", topic: "optical", termLabel: "Disc" },

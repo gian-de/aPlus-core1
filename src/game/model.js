@@ -27,6 +27,11 @@ export function fill(template, values) {
   return template.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match)
 }
 
+export function displayTerm(card) {
+  if (card.full && card.abbr === card.term) return `${card.term} (${card.full})`
+  return card.term
+}
+
 export function wordCount(text) {
   return String(text).trim().split(/\s+/).filter(Boolean).length
 }

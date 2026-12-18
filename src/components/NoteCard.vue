@@ -1,10 +1,17 @@
 <script setup>
 import { computed } from "vue"
 import { catalog } from "../game/catalog.js"
+import { displayTerm } from "../game/model.js"
 
 const props = defineProps({
   card: { type: Object, required: true },
 })
+
+const heading = computed(() => displayTerm(props.card))
+const acronym = computed(() =>
+  props.card.full && props.card.abbr !== props.card.term ? `${props.card.abbr} (${props.card.full})` : "",
+)
+const explanation = computed(() => props.card.why || props.card.def)
 
 const facts = computed(() => {
   const topic = catalog.topicById.get(props.card.topicId)
@@ -18,13 +25,8 @@ const facts = computed(() => {
 
 <template>
   <div>
-    <p class="text-[1.0625rem] font-semibold leading-snug">
-      {{ card.term
-      }}<span v-if="card.full && card.abbr === card.term" class="font-normal text-ink-2"> — {{ card.full }}</span>
-    </p>
-    <p v-if="card.full && card.abbr !== card.term" class="text-[0.9375rem] leading-snug text-ink-2">
-      {{ card.abbr }} — {{ card.full }}
-    </p>
+    <p class="text-[1.0625rem] font-semibold leading-snug">{{ heading }}</p>
+    <p v-if="acronym" class="text-[0.9375rem] leading-snug text-ink-2">{{ acronym }}</p>
     <div v-if="facts.length" class="mt-1.5 flex flex-wrap gap-1.5">
       <span
         v-for="fact in facts"
@@ -35,6 +37,6 @@ const facts = computed(() => {
         <span class="ml-1 font-semibold">{{ fact.value }}</span>
       </span>
     </div>
-    <p class="mt-1 text-[0.9375rem] leading-snug text-ink-2">{{ card.def }}</p>
+    <p class="mt-1 text-[0.9375rem] leading-snug text-ink-2">{{ explanation }}</p>
   </div>
 </template>
