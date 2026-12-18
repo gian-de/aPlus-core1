@@ -1,7 +1,8 @@
 import data from "../data/index.js"
+import explanations from "../data/why.js"
 import { slug } from "./model.js"
 
-const CARD_KEYS = new Set(["id", "term", "def", "near", "full", "abbr"])
+const CARD_KEYS = new Set(["id", "term", "def", "why", "near", "full", "abbr"])
 const SKIPPABLE = new Set(["define", "name"])
 
 function need(condition, message) {
@@ -55,6 +56,7 @@ function buildTopic(raw, objective, domain, seenTopics, cardById) {
 
     const id = `${raw.id}/${rawCard.id || slug(rawCard.term)}`
     need(!cardById.has(id), `Card id "${id}" is used twice.`)
+    need(explanations[id]?.trim(), `${id} needs a longer explanation in src/data/why.js.`)
     need(!rawCard.abbr || rawCard.full, `${id} has an abbr but no full name.`)
     need(!rawCard.abbr || rawCard.term.includes(rawCard.abbr), `${id} abbr "${rawCard.abbr}" isn't part of its term.`)
 
@@ -70,6 +72,7 @@ function buildTopic(raw, objective, domain, seenTopics, cardById) {
       id,
       term: rawCard.term,
       def: rawCard.def,
+      why: explanations[id] || rawCard.why?.trim() || "",
       abbr: rawCard.full ? rawCard.abbr || rawCard.term : null,
       full: rawCard.full || null,
       values,

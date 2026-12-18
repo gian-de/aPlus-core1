@@ -1,4 +1,5 @@
 import { abbreviations, extraAbbreviations, tables } from "../data/guide.js"
+import { displayTerm } from "./model.js"
 
 const MISSING = "—"
 const CARD_COLUMNS = { full: "Stands for", def: "What it does" }
@@ -30,12 +31,16 @@ function buildTable(spec, catalog) {
 
   // A spelled-out name alone doesn't earn a card a row; it needs a spec value or its def.
   const rowKeys = [...keys, ...(spec.sub ? [spec.sub] : [])].filter((key) => key !== "full")
+  const fullAlreadyShown = columns.some((column) => column.key === "full") || spec.sub === "full"
   const rows = topic.cards
     .filter((card) => rowKeys.some((key) => valueOf(card, key)))
     .map((card) => ({
       id: card.id,
       sub: spec.sub ? valueOf(card, spec.sub) ?? "" : "",
-      cells: columns.map((column) => (column.key === "term" ? card.term : valueOf(card, column.key) ?? MISSING)),
+      cells: columns.map((column) => {
+        if (column.key === "term") return fullAlreadyShown ? card.term : displayTerm(card)
+        return valueOf(card, column.key) ?? MISSING
+      }),
     }))
   need(rows.length >= 2, `Study guide table "${spec.id}" has fewer than 2 rows.`)
 

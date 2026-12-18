@@ -26,6 +26,23 @@ test("ports lead with the number, lowest first, then the spelled-out name", () =
   assert.deepEqual(ports.rows.find((row) => row.cells[1] === "SSH").cells, ["22", "SSH", "Secure Shell"])
 })
 
+test("IP ranges lead with the number and spell out APIPA", () => {
+  const ranges = byId.get("ranges")
+  assert.deepEqual(
+    ranges.columns.map((column) => column.key),
+    ["range", "term"],
+  )
+  const row = (name) => ranges.rows.find((item) => item.cells[1].startsWith(name))
+  assert.equal(row("APIPA").cells[0], "169.254.0.0/16")
+  assert.equal(row("APIPA").cells[1], "APIPA (Automatic Private IP Addressing)")
+  assert.equal(row("IPv6 link-local").cells[0], "fe80::/10")
+  assert.equal(row("Class A private").cells[0], "10.0.0.0/8")
+  assert.equal(row("Class B private").cells[0], "172.16.0.0/12")
+  assert.equal(row("Class C private").cells[0], "192.168.0.0/16")
+  assert.equal(row("IPv4 loopback").cells[0], "127.0.0.1")
+  assert.equal(row("IPv6 loopback").cells[0], "::1")
+})
+
 test("Wi-Fi runs oldest to newest and cables show speed and distance", () => {
   const wifi = byId.get("wifi").rows.map((row) => row.cells[0])
   assert.equal(wifi[0], "802.11a")
