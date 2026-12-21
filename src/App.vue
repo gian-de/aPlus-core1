@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
 import { useKnown } from "./game/known.js"
 import { useTrouble } from "./game/trouble.js"
+import { useSrs } from "./game/srs.js"
 import { useStreak } from "./game/streak.js"
 import { useHistory } from "./game/history.js"
 import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
@@ -31,6 +32,7 @@ const summary = shallowRef(null)
 const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
 const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
+const { record: recordSrs } = useSrs()
 const { recordToday } = useStreak()
 const { addDrill } = useHistory()
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
@@ -63,6 +65,11 @@ function openTroubled() {
 function markKnown(cardId) {
   mark(cardId)
   removeTrouble(cardId)
+}
+
+function handleResult(cardId, outcome) {
+  recordResult(cardId, outcome)
+  recordSrs(cardId, outcome)
 }
 
 function startRound({ difficulty, drafts }) {
@@ -123,6 +130,12 @@ function drillTroubled() {
   play(settings.value.lastLevel.mc, ids)
 }
 
+function reviewDue(ids) {
+  if (!ids?.length) return
+  mode.value = "mc"
+  play(settings.value.lastLevel.mc, ids, { topics: "all" })
+}
+
 function drillExamMissed(ids) {
   if (!ids?.length) return
   mode.value = "mc"
@@ -166,6 +179,7 @@ function drillExamMissed(ids) {
           @notes="screen = 'notes'"
           @known="openKnown"
           @troubled="openTroubled"
+          @review-due="reviewDue"
           @history="screen = 'history'"
           @install="install"
         />
@@ -215,7 +229,7 @@ function drillExamMissed(ids) {
           :draw="round.draw"
           @done="finish"
           @exit="screen = 'setup'"
-          @result="recordResult"
+          @result="handleResult"
           @known="markKnown"
         />
       </motion.div>

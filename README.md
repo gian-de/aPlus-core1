@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -44,6 +44,7 @@ src/
     useDrill.js        drill state machine (score, grading, skip, know-it, combo/bestCombo)
     streak.js          daily study streak store (dayKey, daysBetween, nextStreak, activeStreak, useStreak)
     history.js         saved session history, overall stats, and per-topic weak-spot stats (useHistory)
+    srs.js             spaced-repetition scheduling: boxes, due dates, due queue (useSrs)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -52,7 +53,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -179,6 +180,14 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - `aplus-core1-troubled` — cards missed or skipped in a round or on the mock exam; a correct answer or marking the card known removes it
 - `aplus-core1-streak` — `{ lastDay, count, best }` daily study streak; finishing a round or submitting an exam marks today, consecutive days increment, a missed day resets the count while `best` is kept
 - `aplus-core1-history` — newest-first array of up to 40 saved sessions. Each entry stores the kind (`drill` or `exam`), mode, difficulty, counts, percent, date, and compact per-card results (`{ cardId, outcome }`). Rounds and exams are added automatically when they finish (quitting a drill with 0 answers does not add one). `Progress & history` can clear it with confirmation.
+- `aplus-core1-srs` — map of `{ [cardId]: { box, due } }` for spaced repetition. `box` runs 0–4; a correct answer moves up one box and schedules the card 1, 3, 7, or 14 days out (box 4 stays at 14 days). A wrong or skipped answer resets to box 0 and makes the card due again today.
+
+## Spaced repetition
+
+- **Scheduling rules** — `src/game/srs.js` exports `INTERVALS = [0, 1, 3, 7, 14]`, `addDays`, `nextReview`, `isDue`, `dueCardIds`, and `useSrs()` (`srs`, `record`, `clear`). Due dates use local calendar days (`dayKey` from `streak.js`) with UTC-safe date math; storage parsing is tolerant of corrupt or missing `localStorage`.
+- **Recording** — `App.vue` wraps the drill result handler so every answered/skipped card updates both the troubled list and SRS; `ExamFlow.vue` records every graded exam item (correct, wrong, skipped) once per submission.
+- **Home "Due for review"** — shows the count of due cards that still exist in the catalog and are not marked known; it is disabled at 0. Tapping it starts a multiple-choice round restricted to exactly those due cards, using your last MC difficulty and all topics.
+- **Tests** — `test/srs.test.js` covers date math, box progression and capping, resets on wrong/skipped, due filtering/sorting, store recording/clear, and persistence tolerances.
 
 ## Progress & history
 

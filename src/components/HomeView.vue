@@ -7,6 +7,7 @@ import { useKnown } from "../game/known.js"
 import { useTrouble } from "../game/trouble.js"
 import { dayKey, activeStreak, useStreak } from "../game/streak.js"
 import { useHistory } from "../game/history.js"
+import { useSrs, dueCardIds } from "../game/srs.js"
 
 defineProps({
   canInstall: { type: Boolean, default: false },
@@ -14,12 +15,16 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "history", "install"])
+const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "review-due", "history", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
 const { streak } = useStreak()
 const { history } = useHistory()
+const { srs } = useSrs()
 const today = dayKey()
+const dueCards = computed(() =>
+  dueCardIds(srs.value, today).filter((id) => catalog.cardById.has(id) && !known.value.has(id)),
+)
 const streakNow = computed(() => activeStreak(streak.value, today))
 const streakBest = computed(() => streak.value.best ?? 0)
 
@@ -216,6 +221,24 @@ const domains = computed(() =>
         </button>
       </div>
       <p class="section-note">Known cards stay out of every round. Troubled cards leave once you get one right.</p>
+    </section>
+
+    <section class="mt-7">
+      <div class="grouped">
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill disabled:opacity-50 disabled:active:bg-transparent"
+          :disabled="!dueCards.length"
+          @click="emit('review-due', dueCards)"
+        >
+          <span class="grow font-medium">Due for review</span>
+          <span class="text-ink-2 tabular-nums">{{ dueCards.length }}</span>
+          <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
+            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <p class="section-note">Cards come back after 1, 3, 7, and 14 days. Miss one and it's due again today.</p>
     </section>
 
     <section class="mt-7">

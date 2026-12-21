@@ -6,12 +6,14 @@ import ExamResultsView from "./ExamResultsView.vue"
 import MissWalkthrough from "./MissWalkthrough.vue"
 import { catalog } from "../game/catalog.js"
 import { useTrouble } from "../game/trouble.js"
+import { useSrs } from "../game/srs.js"
 import { useStreak } from "../game/streak.js"
 import { useHistory } from "../game/history.js"
 import { buildExam, examDurationSeconds, gradeExam } from "../game/exam.js"
 
 const emit = defineEmits(["exit", "retry-missed"])
 const { add: addTrouble, remove: removeTrouble } = useTrouble()
+const { record: recordSrs } = useSrs()
 const { recordToday } = useStreak()
 const { addExam } = useHistory()
 
@@ -60,6 +62,7 @@ function submitExam(finalAnswers) {
   if (phase.value !== "run") return
   recordToday()
   const graded = gradeExam(questions.value, finalAnswers, catalog)
+  for (const item of graded.items) recordSrs(item.question.cardId, item.outcome)
   addExam(graded)
   const missedIds = [
     ...new Set(
