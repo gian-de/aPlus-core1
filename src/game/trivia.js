@@ -57,6 +57,8 @@ export function makeStatement(card, { catalog, difficulty, rng = Math.random }) 
     id: `${card.id}:tf:${serial}`,
     kind: "tf",
     cardId: card.id,
+    topicId: topic.id,
+    domainId: topic.domainId,
     topicTitle: topic.title,
     ask: "True or false?",
     prompt,

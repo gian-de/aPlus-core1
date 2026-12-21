@@ -1,10 +1,13 @@
 <script setup>
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { motion } from "motion-v"
 import AppBar from "./AppBar.vue"
 import NoteCard from "./NoteCard.vue"
+import MissWalkthrough from "./MissWalkthrough.vue"
 import { catalog } from "../game/catalog.js"
 import { useKnown } from "../game/known.js"
+import { useTrouble } from "../game/trouble.js"
+import { missedCardIds, missedItems, topicBreakdown } from "../game/review.js"
 
 const props = defineProps({
   summary: { type: Object, required: true },
@@ -12,8 +15,27 @@ const props = defineProps({
   difficulty: { type: String, required: true },
 })
 
-defineEmits(["retry", "setup", "home"])
+const emit = defineEmits(["retry", "retry-missed", "setup", "home"])
 const { known, toggle, mark } = useKnown()
+const { remove: removeTrouble, isTroubled } = useTrouble()
+
+const reviewing = ref(false)
+const items = computed(() => missedItems(props.summary.log, catalog))
+const retryIds = computed(() =>
+  missedCardIds(props.summary.log, catalog).filter((id) => !known.value.has(id) && isTroubled(id)),
+)
+const breakdown = computed(() => topicBreakdown(props.summary.log, catalog))
+
+const breakdownGroups = computed(() => {
+  const groups = new Map()
+  for (const row of breakdown.value) {
+    if (!groups.has(row.domainId)) {
+      groups.set(row.domainId, { domainId: row.domainId, domainTitle: row.domainTitle, rows: [] })
+    }
+    groups.get(row.domainId).rows.push(row)
+  }
+  return [...groups.values()]
+})
 
 const pct = computed(() =>
   props.summary.answered ? Math.round((props.summary.correct / props.summary.answered) * 100) : 0,
@@ -52,7 +74,23 @@ const headline = computed(() => {
 })
 
 function markAllRight() {
-  mark(rightUnknown.value.map((row) => row.card.id))
+  const ids = rightUnknown.value.map((row) => row.card.id)
+  mark(ids)
+  removeTrouble(ids)
+}
+
+function toggleKnown(cardId) {
+  toggle(cardId)
+  if (known.value.has(cardId)) removeTrouble(cardId)
+}
+
+function retryMissed() {
+  if (!retryIds.value.length) return
+  emit("retry-missed", retryIds.value)
+}
+
+function gotIt(cardId) {
+  removeTrouble(cardId)
 }
 </script>
 
@@ -79,7 +117,40 @@ function markAllRight() {
         </p>
       </motion.div>
 
-      <div class="mt-5 grid gap-2.5 sm:grid-cols-2">
+      <div v-if="items.length" class="mt-5 grid gap-2.5">
+        <button
+          v-if="retryIds.length"
+          type="button"
+          class="min-h-[3.25rem] rounded-2xl bg-accent px-4 text-[1.0625rem] font-semibold text-on-accent active:opacity-80"
+          @click="retryMissed"
+        >
+          Retry missed ({{ retryIds.length }})
+        </button>
+        <button
+          type="button"
+          class="min-h-[3.25rem] rounded-2xl bg-card px-4 text-[1.0625rem] font-semibold text-accent active:opacity-70"
+          @click="reviewing = true"
+        >
+          Review misses
+        </button>
+        <div class="grid gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            class="min-h-11 rounded-2xl bg-card px-4 text-[0.9375rem] font-medium text-accent active:opacity-70"
+            @click="$emit('retry')"
+          >
+            Run it again
+          </button>
+          <button
+            type="button"
+            class="min-h-11 rounded-2xl bg-card px-4 text-[0.9375rem] font-medium text-accent active:opacity-70"
+            @click="$emit('setup')"
+          >
+            Change settings
+          </button>
+        </div>
+      </div>
+      <div v-else class="mt-5 grid gap-2.5 sm:grid-cols-2">
         <button
           type="button"
           class="min-h-[3.25rem] rounded-2xl bg-accent px-4 text-[1.0625rem] font-semibold text-on-accent active:opacity-80"
@@ -95,6 +166,27 @@ function markAllRight() {
           Change settings
         </button>
       </div>
+
+      <section v-if="breakdownGroups.length" class="mt-8">
+        <h2 class="section-label">Topic breakdown</h2>
+        <div class="space-y-3">
+          <div v-for="group in breakdownGroups" :key="group.domainId">
+            <h3 class="section-label pt-1">{{ group.domainId }}. {{ group.domainTitle }}</h3>
+            <ul class="grouped divide-y divide-line">
+              <li
+                v-for="row in group.rows"
+                :key="row.topicId"
+                class="flex items-baseline justify-between gap-3 px-4 py-2.5"
+              >
+                <span class="min-w-0 leading-snug">{{ row.topicTitle }}</span>
+                <span class="shrink-0 text-[0.875rem] text-ink-2 tabular-nums">
+                  {{ row.missed }} missed of {{ row.total }}
+                </span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section v-if="missed.length" class="mt-8">
         <h2 class="flex items-center gap-1.5 px-4 pb-1.5 text-[0.8125rem] font-semibold tracking-[0.02em] text-bad uppercase">
@@ -120,7 +212,7 @@ function markAllRight() {
               class="shrink-0 rounded-full px-3 py-1.5 text-[0.875rem] font-semibold"
               :class="known.has(row.card.id) ? 'bg-good text-on-good' : 'bg-fill text-accent'"
               :aria-pressed="known.has(row.card.id)"
-              @click="toggle(row.card.id)"
+              @click="toggleKnown(row.card.id)"
             >
               {{ known.has(row.card.id) ? "Known" : "Know it" }}
             </button>
@@ -160,7 +252,7 @@ function markAllRight() {
               class="shrink-0 rounded-full px-3 py-1.5 text-[0.875rem] font-semibold"
               :class="known.has(row.card.id) ? 'bg-good text-on-good' : 'bg-fill text-accent'"
               :aria-pressed="known.has(row.card.id)"
-              @click="toggle(row.card.id)"
+              @click="toggleKnown(row.card.id)"
             >
               {{ known.has(row.card.id) ? "Known" : "Know it" }}
             </button>
@@ -169,5 +261,12 @@ function markAllRight() {
         <p class="section-note">Known cards stop showing up. Only mark the ones you didn't guess.</p>
       </section>
     </main>
+
+    <MissWalkthrough
+      v-if="reviewing"
+      :items="items"
+      @close="reviewing = false"
+      @got-it="gotIt"
+    />
   </div>
 </template>

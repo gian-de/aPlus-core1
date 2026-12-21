@@ -4,6 +4,7 @@ import { motion } from "motion-v"
 import { catalog } from "../game/catalog.js"
 import { exam } from "../data/index.js"
 import { useKnown } from "../game/known.js"
+import { useTrouble } from "../game/trouble.js"
 
 defineProps({
   canInstall: { type: Boolean, default: false },
@@ -11,8 +12,9 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "known", "install"])
+const emit = defineEmits(["mode", "guide", "known", "troubled", "install"])
 const { known } = useKnown()
+const { isTroubled } = useTrouble()
 
 const modes = [
   {
@@ -36,6 +38,7 @@ const modes = [
 ]
 
 const knownCount = computed(() => catalog.cards.filter((card) => known.value.has(card.id)).length)
+const troubledCount = computed(() => catalog.cards.filter((card) => isTroubled(card.id)).length)
 
 const domains = computed(() =>
   catalog.domains.map((domain) => {
@@ -118,7 +121,7 @@ const domains = computed(() =>
     </section>
 
     <section class="mt-7">
-      <div class="grouped">
+      <div class="grouped divide-y divide-line">
         <button
           type="button"
           class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill"
@@ -130,8 +133,19 @@ const domains = computed(() =>
             <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill"
+          @click="emit('troubled')"
+        >
+          <span class="grow font-medium">Troubled cards</span>
+          <span class="text-ink-2 tabular-nums">{{ troubledCount }}</span>
+          <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
+            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
       </div>
-      <p class="section-note">Known cards stay out of every round until you restore them.</p>
+      <p class="section-note">Known cards stay out of every round. Troubled cards leave once you get one right.</p>
     </section>
 
     <section class="mt-7">

@@ -1,7 +1,7 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from "vue"
 import { gradeQuestion } from "./questions.js"
 
-export function useDrill({ draw, total = null, onFinish, onExit, onKnown, celebrateMs = 400 }) {
+export function useDrill({ draw, total = null, onFinish, onExit, onKnown, onResult, celebrateMs = 400 }) {
   const question = shallowRef(draw())
   const picked = ref([])
   const result = ref(null)
@@ -38,10 +38,24 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown, celebr
   onBeforeUnmount(cancelHold)
 
   function record(outcome) {
-    const { cardId, kind, prompt, options } = question.value
+    const { cardId, kind, prompt, options, topicId, domainId } = question.value
     const pickedLabels = options.filter((option) => picked.value.includes(option.id)).map((option) => option.label)
+    const correctLabels = options.filter((option) => option.correct).map((option) => option.label)
     score.value = { ...score.value, [outcome]: score.value[outcome] + 1 }
-    log.value = [...log.value, { cardId, outcome, kind, prompt, picked: outcome === "skipped" ? [] : pickedLabels }]
+    log.value = [
+      ...log.value,
+      {
+        cardId,
+        outcome,
+        kind,
+        prompt,
+        picked: outcome === "skipped" ? [] : pickedLabels,
+        correct: correctLabels,
+        topicId: topicId ?? null,
+        domainId: domainId ?? null,
+      },
+    ]
+    onResult?.(cardId, outcome)
   }
 
   function finish(endedEarly) {

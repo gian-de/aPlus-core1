@@ -1,0 +1,157 @@
+# A+ Core 1 Drill
+
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known.
+
+Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
+
+> Unofficial study tool. Not affiliated with CompTIA or Professor Messer.
+
+## Quick start
+
+```sh
+npm install
+npm run dev        # local dev server
+npm test           # node --test test/*.test.js
+npm run validate   # build the card catalog and print coverage by domain
+npm run lint       # ESLint (JS + Vue)
+npm run format     # Prettier write (opt-in; existing files are not bulk-formatted yet)
+npm run build      # production build into dist/
+npm run preview    # preview the production build
+npm run icons      # regenerate PWA icons from public/icon.svg
+```
+
+## How the app is organized
+
+```
+src/
+  App.vue              screen state machine (home, guide, setup, drill, summary, known, troubled)
+  main.js              mounts the app
+  install.js           PWA install prompt / online status hook
+  data/                card content by exam domain
+    1-mobile.js  2-networking.js  3-hardware.js  4-virtualization.js  5-troubleshooting.js
+    why.js             longer "why" explanation for every card, keyed by card id
+    guide.js           study-guide tables and abbreviation list
+    index.js           exam metadata + ordered domains
+  game/                logic (no DOM, testable under node --test)
+    catalog.js         validates and builds the data into domains/topics/cards lookups
+    questions.js       multiple-choice generator (define, name, field, reverse, hard variants)
+    trivia.js          true/false statement generator
+    round.js           card dealer + round helpers
+    useDrill.js        drill state machine (score, grading, skip, know-it)
+    trouble.js         persistent list of missed cards (localStorage)
+    review.js          pure helpers for miss walkthroughs and topic breakdowns
+    settings.js        persisted round settings
+    known.js           persisted set of known cards
+    guide.js           helpers for the study guide tables
+    model.js           small shared utilities (shuffle, slug, fill, magnitude)
+  components/          Vue screens and controls
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review
+scripts/               validate-data.mjs, make-icons.mjs
+```
+
+## Authoring cards
+
+Content lives in `src/data/<domain>.js`. The shape is **domain → objectives → topics → cards**:
+
+```js
+export default {
+  id: "4",
+  title: "Virtualization and Cloud",
+  weight: 11, // percent of the exam
+  objectives: [
+    {
+      id: "4.1",
+      title: "Virtualization",
+      topics: [
+        {
+          id: "virtualization", // unique across the whole catalog
+          title: "Virtualization concepts",
+          nameAsk: "Which virtualization term?", // optional prompt for "meaning → term" questions
+          skip: [], // optional: "define" and/or "name" to disable those question kinds
+          fields: {
+            // optional spec fields, asked as "term → value" and (unless noReverse) "value → term"
+            port: {
+              label: "Port", // shown on note cards
+              ask: "Port number?", // "term → value" prompt
+              reverse: "Which protocol uses port {value}?", // "value → term" prompt (needs {value})
+              say: "{term} uses port {value}.", // true/false statement (needs {value})
+              // noReverse: true, // uncomment to skip the reverse question kind
+            },
+          },
+          cards: [
+            {
+              term: "Hypervisor", // required, unique within the topic
+              def: "Virtual machine manager; hands out CPU, RAM, storage to VMs.", // required, <= 14 words, must not give away the term
+              full: "Virtual Desktop Infrastructure", // optional spelled-out name
+              abbr: "VDI", // optional; must be part of term, and requires full
+              near: ["Containerization"], // optional look-alike terms from the SAME topic, used by hard mode
+              port: "22", // any key must match a field declared on the topic; all values are strings
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}
+```
+
+### Rules enforced by `catalog.js`
+
+`npm run validate` and the app both run `buildCatalog` from `src/game/catalog.js`. It throws a readable error when:
+
+- a domain/objective/topic/card is missing a required id, title, term, or def
+- a topic id, card id, term, or def is duplicated
+- a topic has fewer than 2 cards
+- a card has a key that is not a declared field on its topic, or an empty value
+- a card has `abbr` without `full`, or `abbr` that is not part of its `term`
+- a `near` entry does not exist in the same topic, or points at the card itself
+- a skipped kind is anything other than `define` or `name`
+- a field is missing `label`/`ask`, or `say`/`reverse` is missing `{value}` (unless `noReverse`)
+- a card has no explanation in `src/data/why.js` (or inline `why`)
+
+### Explanations (`src/data/why.js`)
+
+Every card id (`<topicId>/<card id or slug of term>`) needs a longer explanation in `why.js`. Tests also check that explanations are at least 25 words and do not simply repeat the card's `def`. Missing cards fail validation, so you cannot forget one.
+
+### Tests also enforce
+
+- every `def` is at most 14 words and does not contain its own term (unless the topic skips `name`)
+- every `def` does not repeat its spelled-out `full` name
+- every spec field has at least two distinct values in its topic
+- generated easy/hard questions are well formed, and hard reverse questions mark every matching card as correct
+- true/false statements agree with the card data
+- the dealer covers every card before repeating and skips known cards
+
+### Study guide tables
+
+`src/data/guide.js` defines the scannable tables shown in the study guide. Each table references a topic id and lists which fields to show as columns:
+
+```js
+{ id: "ports", label: "Ports", title: "Port numbers", topic: "ports", termLabel: "Protocol", lead: "port", columns: ["port", "full"], note: "Lowest to highest." }
+```
+
+`abbreviations` lists the abbreviations worth memorizing; full names come from cards or `extraAbbreviations`.
+
+## Progress storage
+
+Everything is stored in the browser's `localStorage` under keys prefixed `aplus-core1-`:
+
+- `aplus-core1-settings` — round settings per mode/difficulty
+- `aplus-core1-known` — cards marked as known (skipped by every round)
+- `aplus-core1-troubled` — cards missed or skipped in a round; a correct answer or marking the card known removes it
+
+Storage failures (for example private browsing) are caught and ignored; the current visit still works.
+
+## Testing and CI
+
+```sh
+npm test
+```
+
+Tests use the built-in `node --test` runner. No test framework is installed.
+
+`.github/workflows/ci.yml` runs on pushes to `main` and pull requests: `npm ci`, `npm run lint`, `npm run validate`, `npm test`, `npm run build` on Node 22.
+
+## Deployment
+
+Deployed on Vercel using `vercel.json` (Vite framework preset, `dist` output). `sw.js` is served with `Cache-Control: no-cache` so service worker updates are picked up. The PWA uses `vite-plugin-pwa` with `registerType: "autoUpdate"`; icons are generated by `scripts/make-icons.mjs` with `sharp`.

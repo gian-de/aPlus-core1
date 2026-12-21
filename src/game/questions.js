@@ -224,6 +224,8 @@ export function makeQuestion(card, { catalog, difficulty, styles, choices = 4, r
     id: nextId(card, kind),
     kind,
     cardId: card.id,
+    topicId: topic.id,
+    domainId: topic.domainId,
     topicTitle: topic.title,
     ...built,
   }

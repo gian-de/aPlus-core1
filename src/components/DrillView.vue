@@ -14,7 +14,7 @@ const props = defineProps({
   draw: { type: Function, required: true },
 })
 
-const emit = defineEmits(["done", "exit", "known"])
+const emit = defineEmits(["done", "exit", "known", "result"])
 
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 const celebrateMs = computed(() => (reduce.value ? 180 : 400))
@@ -40,6 +40,7 @@ const {
   onFinish: (summary) => emit("done", summary),
   onExit: () => emit("exit"),
   onKnown: (cardId) => emit("known", cardId),
+  onResult: (cardId, outcome) => emit("result", cardId, outcome),
 })
 
 const missed = computed(() => score.value.wrong + score.value.skipped)

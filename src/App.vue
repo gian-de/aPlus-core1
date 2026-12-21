@@ -4,6 +4,7 @@ import { useMediaQuery } from "@vueuse/core"
 import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
 import { useKnown } from "./game/known.js"
+import { useTrouble } from "./game/trouble.js"
 import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
 import { loadSettings, saveSettings } from "./game/settings.js"
 import { useInstall } from "./install.js"
@@ -12,16 +13,19 @@ import SetupView from "./components/SetupView.vue"
 import DrillView from "./components/DrillView.vue"
 import SummaryView from "./components/SummaryView.vue"
 import KnownView from "./components/KnownView.vue"
+import TroubledView from "./components/TroubledView.vue"
 import StudyView from "./components/StudyView.vue"
 
 const screen = ref("home")
 const knownReturn = ref("home")
+const troubledReturn = ref("home")
 const mode = ref("mc")
 const settings = ref(loadSettings())
 const round = shallowRef(null)
 const summary = shallowRef(null)
 const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
+const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 const { canInstall, offlineReady, isInstalled, online, install } = useInstall()
 
@@ -44,6 +48,16 @@ function openKnown() {
   screen.value = "known"
 }
 
+function openTroubled() {
+  troubledReturn.value = screen.value
+  screen.value = "troubled"
+}
+
+function markKnown(cardId) {
+  mark(cardId)
+  removeTrouble(cardId)
+}
+
 function startRound({ difficulty, drafts }) {
   settings.value = saveSettings({
     ...settings.value,
@@ -53,10 +67,15 @@ function startRound({ difficulty, drafts }) {
   play(difficulty)
 }
 
-function play(difficulty) {
+function play(difficulty, onlyIds = null) {
   const config = settings.value[mode.value][difficulty]
   const options = { mode: mode.value, difficulty, styles: config.styles, choices: config.choices }
-  const dealer = createDealer(playableCards(catalog, { ...options, topics: config.topics }), { isKnown })
+  let cards = playableCards(catalog, { ...options, topics: config.topics })
+  if (Array.isArray(onlyIds)) {
+    const only = new Set(onlyIds)
+    cards = cards.filter((card) => only.has(card.id))
+  }
+  const dealer = createDealer(cards, { isKnown })
   if (!dealer.remaining()) {
     screen.value = "setup"
     return
@@ -64,7 +83,7 @@ function play(difficulty) {
   round.value = {
     mode: mode.value,
     difficulty,
-    total: config.count === "endless" ? null : config.count,
+    total: onlyIds ? dealer.remaining() : config.count === "endless" ? null : config.count,
     draw() {
       const card = dealer.next()
       return card ? makeCardQuestion(card, catalog, options) : null
@@ -81,6 +100,18 @@ function finish(result) {
 
 function retry() {
   play(round.value.difficulty)
+}
+
+function retryMissed(ids) {
+  if (!ids?.length) return
+  play(round.value.difficulty, ids)
+}
+
+function drillTroubled() {
+  const ids = catalog.cards.filter((card) => isTroubled(card.id)).map((card) => card.id)
+  if (!ids.length) return
+  mode.value = "mc"
+  play(settings.value.lastLevel.mc, ids)
 }
 </script>
 
@@ -117,6 +148,7 @@ function retry() {
           @mode="openMode"
           @guide="screen = 'guide'"
           @known="openKnown"
+          @troubled="openTroubled"
           @install="install"
         />
       </motion.div>
@@ -165,7 +197,8 @@ function retry() {
           :draw="round.draw"
           @done="finish"
           @exit="screen = 'setup'"
-          @known="mark"
+          @result="recordResult"
+          @known="markKnown"
         />
       </motion.div>
 
@@ -182,13 +215,14 @@ function retry() {
           :mode="round.mode"
           :difficulty="round.difficulty"
           @retry="retry"
+          @retry-missed="retryMissed"
           @setup="screen = 'setup'"
           @home="screen = 'home'"
         />
       </motion.div>
 
       <motion.div
-        v-else
+        v-else-if="screen === 'known'"
         key="known"
         :initial="enter"
         :animate="show"
@@ -196,6 +230,21 @@ function retry() {
         :transition="screenMove"
       >
         <KnownView :back-label="BACK_LABELS[knownReturn] ?? 'Back'" @back="screen = knownReturn" />
+      </motion.div>
+
+      <motion.div
+        v-else
+        key="troubled"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <TroubledView
+          :back-label="BACK_LABELS[troubledReturn] ?? 'Back'"
+          @back="screen = troubledReturn"
+          @drill="drillTroubled"
+        />
       </motion.div>
     </AnimatePresence>
   </div>
