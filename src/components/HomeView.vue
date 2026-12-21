@@ -5,6 +5,7 @@ import { catalog } from "../game/catalog.js"
 import { exam } from "../data/index.js"
 import { useKnown } from "../game/known.js"
 import { useTrouble } from "../game/trouble.js"
+import { dayKey, activeStreak, useStreak } from "../game/streak.js"
 
 defineProps({
   canInstall: { type: Boolean, default: false },
@@ -15,6 +16,10 @@ defineProps({
 const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
+const { streak } = useStreak()
+const today = dayKey()
+const streakNow = computed(() => activeStreak(streak.value, today))
+const streakBest = computed(() => streak.value.best ?? 0)
 
 const modes = [
   {
@@ -82,6 +87,21 @@ const domains = computed(() =>
       <h1 class="text-large-title mt-0.5">{{ exam.title }}</h1>
       <p class="mt-1 text-[0.9375rem] text-ink-2">
         {{ catalog.cards.length - knownCount }} of {{ catalog.cards.length }} cards left to learn
+      </p>
+      <p
+        v-if="streakNow > 0"
+        class="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-1.5 rounded-full bg-card px-3 py-1 text-[0.8125rem]"
+      >
+        <span aria-hidden="true">🔥</span>
+        <span class="font-semibold tabular-nums">{{ streakNow }}-day streak</span>
+        <span v-if="streakBest > streakNow" class="text-ink-3 tabular-nums">· best {{ streakBest }}</span>
+      </p>
+      <p
+        v-else
+        class="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[0.8125rem] text-ink-2"
+      >
+        <span aria-hidden="true">🌱</span>
+        <span>Finish a round or exam to start a streak</span>
       </p>
     </header>
 

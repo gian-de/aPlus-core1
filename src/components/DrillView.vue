@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from "vue"
 import { useMediaQuery } from "@vueuse/core"
 import AppBar from "./AppBar.vue"
+import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
 import { catalog } from "../game/catalog.js"
 import { useDrill } from "../game/useDrill.js"
@@ -33,6 +34,7 @@ const {
   next,
   knowIt,
   quit,
+  combo,
 } = useDrill({
   draw: props.draw,
   total: props.total,
@@ -156,7 +158,16 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
             <span>{{ missed }} missed</span>
           </template>
         </p>
-        <p class="mt-1 truncate font-medium tracking-wide uppercase">{{ question.topicTitle }}</p>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <p class="min-w-0 truncate font-medium tracking-wide uppercase">{{ question.topicTitle }}</p>
+          <p
+            v-if="combo >= 2"
+            class="shrink-0 rounded-full bg-good/10 px-2.5 py-0.5 text-[0.8125rem] font-semibold text-good tabular-nums"
+            role="status"
+          >
+            <span aria-hidden="true">🔥</span> {{ combo }} in a row
+          </p>
+        </div>
       </div>
 
       <p class="mt-5 text-[0.9375rem] font-medium text-ink-2">{{ question.ask }}</p>
@@ -261,5 +272,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
         answer · 0 don't know · Enter next · K know it
       </p>
     </main>
+
+    <ConfettiBurst v-if="correct && combo > 0 && combo % 5 === 0" :key="question.id" :count="24" />
   </div>
 </template>

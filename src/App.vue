@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
 import { useKnown } from "./game/known.js"
 import { useTrouble } from "./game/trouble.js"
+import { useStreak } from "./game/streak.js"
 import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
 import { loadSettings, saveSettings } from "./game/settings.js"
 import { useInstall } from "./install.js"
@@ -28,6 +29,7 @@ const summary = shallowRef(null)
 const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
 const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
+const { recordToday } = useStreak()
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 const { canInstall, offlineReady, isInstalled, online, install } = useInstall()
 
@@ -96,6 +98,7 @@ function play(difficulty, onlyIds = null, scope = null) {
 }
 
 function finish(result) {
+  recordToday()
   summary.value = result
   screen.value = "summary"
 }

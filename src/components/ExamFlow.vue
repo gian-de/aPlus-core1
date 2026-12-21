@@ -6,10 +6,12 @@ import ExamResultsView from "./ExamResultsView.vue"
 import MissWalkthrough from "./MissWalkthrough.vue"
 import { catalog } from "../game/catalog.js"
 import { useTrouble } from "../game/trouble.js"
+import { useStreak } from "../game/streak.js"
 import { buildExam, examDurationSeconds, gradeExam } from "../game/exam.js"
 
 const emit = defineEmits(["exit", "retry-missed"])
 const { add: addTrouble, remove: removeTrouble } = useTrouble()
+const { recordToday } = useStreak()
 
 const phase = ref("setup")
 const length = ref(60)
@@ -54,6 +56,7 @@ function startExam({ length: count, timed: useTimer }) {
 
 function submitExam(finalAnswers) {
   if (phase.value !== "run") return
+  recordToday()
   const graded = gradeExam(questions.value, finalAnswers, catalog)
   const missedIds = [
     ...new Set(

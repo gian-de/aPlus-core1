@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -41,7 +41,8 @@ src/
     trivia.js          true/false statement generator
     round.js           card dealer + round helpers
     exam.js            mock exam builder, domain weighting, grading, scaled score, timer helpers
-    useDrill.js        drill state machine (score, grading, skip, know-it)
+    useDrill.js        drill state machine (score, grading, skip, know-it, combo/bestCombo)
+    streak.js          daily study streak store (dayKey, daysBetween, nextStreak, activeStreak, useStreak)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -50,7 +51,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -175,6 +176,14 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - `aplus-core1-settings` — round settings per mode/difficulty
 - `aplus-core1-known` — cards marked as known (skipped by every round)
 - `aplus-core1-troubled` — cards missed or skipped in a round or on the mock exam; a correct answer or marking the card known removes it
+- `aplus-core1-streak` — `{ lastDay, count, best }` daily study streak; finishing a round or submitting an exam marks today, consecutive days increment, a missed day resets the count while `best` is kept
+
+## Fun + polish
+
+- **Daily streak** — Home shows a small `🔥 N-day streak` chip (plus `best N` when your record is higher); a fresh day shows `🌱 Finish a round or exam to start a streak`. Finishing a round early with at least one answer counts, and any submitted mock exam counts; quitting a drill with zero answers does not.
+- **Combos** — `useDrill` tracks consecutive correct answers (`combo`) and the round's best run (`bestCombo`, included in the round summary). DrillView shows `🔥 N in a row` from 2 upward; a wrong or skipped answer resets it.
+- **Confetti** — `src/components/ConfettiBurst.vue` drops a lightweight burst of CSS confetti (no dependencies) at a 5-in-a-row milestone, on a perfect round in the summary, and on a passed mock exam. It renders nothing when `prefers-reduced-motion: reduce` is set.
+- **Streak rules** — `dayKey`, `daysBetween`, `nextStreak`, and `activeStreak` in `src/game/streak.js` are pure and covered by `test/streak.test.js` (same-day idempotence, consecutive days, gaps, DST-safe day math, malformed storage, best-run retention).
 
 Storage failures (for example private browsing) are caught and ignored; the current visit still works.
 

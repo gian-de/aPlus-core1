@@ -6,6 +6,8 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown, onResu
   const picked = ref([])
   const result = ref(null)
   const score = ref({ correct: 0, wrong: 0, skipped: 0 })
+  const combo = ref(0)
+  const bestCombo = ref(0)
   const log = ref([])
   let holdToken = 0
   let holdTimer = 0
@@ -42,6 +44,12 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown, onResu
     const pickedLabels = options.filter((option) => picked.value.includes(option.id)).map((option) => option.label)
     const correctLabels = options.filter((option) => option.correct).map((option) => option.label)
     score.value = { ...score.value, [outcome]: score.value[outcome] + 1 }
+    if (outcome === "correct") {
+      combo.value += 1
+      if (combo.value > bestCombo.value) bestCombo.value = combo.value
+    } else if (outcome === "wrong" || outcome === "skipped") {
+      combo.value = 0
+    }
     log.value = [
       ...log.value,
       {
@@ -59,7 +67,7 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown, onResu
   }
 
   function finish(endedEarly) {
-    onFinish({ ...score.value, answered: answered.value, total, endedEarly, log: log.value })
+    onFinish({ ...score.value, answered: answered.value, total, endedEarly, bestCombo: bestCombo.value, log: log.value })
   }
 
   function advance() {
@@ -138,6 +146,8 @@ export function useDrill({ draw, total = null, onFinish, onExit, onKnown, onResu
     picked,
     result,
     score,
+    combo,
+    bestCombo,
     answered,
     position,
     canCheck,

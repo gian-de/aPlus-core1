@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { motion } from "motion-v"
 import AppBar from "./AppBar.vue"
+import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
 import { catalog } from "../game/catalog.js"
 import { PASS_SCORE, SCALE_MAX } from "../game/exam.js"
@@ -200,5 +201,7 @@ function retryMissed() {
         </div>
       </section>
     </main>
+
+    <ConfettiBurst v-if="result.passed" :count="48" />
   </div>
 </template>

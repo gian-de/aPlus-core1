@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import { motion } from "motion-v"
 import AppBar from "./AppBar.vue"
+import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
 import MissWalkthrough from "./MissWalkthrough.vue"
 import { catalog } from "../game/catalog.js"
@@ -111,6 +112,9 @@ function gotIt(cardId) {
         </p>
         <p class="mt-2 text-ink-2 tabular-nums">
           {{ pct }}% · {{ summary.wrong }} wrong · {{ summary.skipped }} didn't know
+        </p>
+        <p v-if="summary.bestCombo >= 2" class="mt-1 text-[0.875rem] text-ink-2 tabular-nums">
+          Best run: {{ summary.bestCombo }} in a row <span aria-hidden="true">🔥</span>
         </p>
         <p v-if="summary.endedEarly && summary.total" class="mt-1 text-[0.8125rem] text-ink-3">
           Ended after {{ summary.answered }} of {{ summary.total }}
@@ -268,5 +272,7 @@ function gotIt(cardId) {
       @close="reviewing = false"
       @got-it="gotIt"
     />
+
+    <ConfettiBurst v-if="pct === 100 && summary.answered > 0" :count="44" />
   </div>
 </template>
