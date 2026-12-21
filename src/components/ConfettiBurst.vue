@@ -8,16 +8,14 @@ const props = defineProps({
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 
 const COLORS = [
-  "#007aff",
-  "#0a84ff",
-  "#5856d6",
-  "#30b0c7",
-  "#248a3d",
-  "#30d158",
-  "#ff9f0a",
-  "#c93400",
-  "#f2c94c",
-  "#d2452c",
+  "#b3261e",
+  "#8f1d17",
+  "#7a2a20",
+  "#9a4a1f",
+  "#6f655d",
+  "#a99b90",
+  "#d98f83",
+  "#c2412d",
 ]
 
 function rand(min, max) {

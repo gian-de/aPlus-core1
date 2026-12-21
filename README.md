@@ -56,7 +56,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -224,6 +224,8 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - **Confetti** — `src/components/ConfettiBurst.vue` drops a lightweight burst of CSS confetti (no dependencies) at a 5-in-a-row milestone, on a perfect round in the summary, and on a passed mock exam. It renders nothing when `prefers-reduced-motion: reduce` is set.
 - **Streak rules** — `dayKey`, `daysBetween`, `nextStreak`, and `activeStreak` in `src/game/streak.js` are pure and covered by `test/streak.test.js` (same-day idempotence, consecutive days, gaps, DST-safe day math, malformed storage, best-run retention).
 - **Accessibility** — every interactive control gets a visible 3px accent `:focus-visible` ring (light/dark aware) from the global rule in `src/style.css`; domain progress bars on Home and exam results, and weak-spot bars in Progress & history, expose `role="progressbar"` with `aria-valuemin/max/now` and descriptive labels. Decorative inner bars and icons stay `aria-hidden="true"`.
+- **Theme (light mode only)** — the app uses a red / off-white / gray palette, defined as solid hex tokens in the single `:root` block in `src/style.css`: `--bg #f6f1ea`, `--card #fffdf8`, `--card-2 #efe8df`, `--ink #251c18`, `--ink-2 #574c45`, `--ink-3 #6f655d`, `--accent #b3261e`, `--on-accent #fffaf5`, plus `--indigo #7a2a20`, `--teal #6b4a41`, `--good #1f7a3d`, `--bad #b91c1c`, `--warn #9a4a1f`. There is no dark token block and `:root` declares `color-scheme: light`; `index.html` has a single `theme-color` (`#f6f1ea`) and `color-scheme` meta `light`. Home mode tiles use charcoal, red, warm gray, and burgundy token backgrounds with `text-bg` icons; confetti uses a red/rust/gray palette. PWA chrome matches: manifest `theme_color`/`background_color` are `#f6f1ea` and the regenerated `icon.svg`/PNG icons use the red gradient (`#b3261e` → `#7a2a20`).
+- **Automated contrast checks** — `test/theme.test.js` parses the `:root` tokens from `style.css` and computes WCAG 2.x contrast ratios: all text pairs (`ink`, `ink-2`, `ink-3`, `accent`, `on-accent`, `good`/`on-good`, `bad`/`on-bad`, `warn` on bg/card) must be ≥ 4.5:1; tile/icon pairs (`bg` on `ink`, `ink-2`, `ink-3`, `accent`, `indigo`, `teal`) must be ≥ 3:1. It also asserts the stylesheet is light-only (no `prefers-color-scheme: dark` block), no leftover iOS blue tokens remain, `index.html` has one light `theme-color` and `color-scheme` `light`, the manifest colors match `--bg`, and the icon no longer uses the old blue gradient. Current minimum text contrast: **4.78:1** (`good` on `bg`); the lowest tile/icon pair is **5.06:1**.
 
 Storage failures (for example private browsing) are caught and ignored; the current visit still works.
 
