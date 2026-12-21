@@ -3,6 +3,7 @@ import { computed, ref } from "vue"
 import AppBar from "./AppBar.vue"
 import { serializeExport, parseBackup, importData } from "../game/backup.js"
 import { catalog } from "../game/catalog.js"
+import { activityByDay, ACTIVITY_WEEKS } from "../game/activity.js"
 import { overallStats, topicStats, useHistory } from "../game/history.js"
 import { dayKey } from "../game/streak.js"
 
@@ -16,6 +17,17 @@ const backupError = ref(false)
 const overall = computed(() => overallStats(history.value))
 const topics = computed(() => topicStats(history.value, catalog))
 const weak = computed(() => topics.value.filter((topic) => topic.attempts >= 2).slice(0, 8))
+const activity = computed(() => activityByDay(history.value, dayKey(), ACTIVITY_WEEKS * 7))
+const activeDays = computed(() => activity.value.filter((day) => day.count > 0).length)
+
+function levelClass(level) {
+  if (level <= 0) return "bg-fill"
+  if (level === 1) return "bg-accent/25"
+  if (level === 2) return "bg-accent/50"
+  if (level === 3) return "bg-accent/75"
+  if (level === 4) return "bg-accent"
+  return "bg-fill"
+}
 
 function sessionTitle(entry) {
   if (entry.kind === "exam") return "Mock exam"
@@ -233,6 +245,46 @@ async function onFile(event) {
           Lowest accuracy first. Tap a topic to drill it. Topics need at least 2 answers to show up here.
         </p>
         <p v-else class="section-note">Answer a few more questions to see your weak spots.</p>
+      </section>
+
+      <section v-if="history.length" class="mt-8">
+        <h2 class="section-label">Study activity</h2>
+        <div class="grouped p-4">
+          <div
+            class="mx-auto grid max-w-[260px] grid-flow-col grid-rows-7 gap-1"
+            :style="{ gridTemplateColumns: `repeat(${ACTIVITY_WEEKS}, minmax(0, 1fr))` }"
+            role="img"
+            :aria-label="`Study activity for the last ${ACTIVITY_WEEKS} weeks`"
+          >
+            <span
+              v-for="day in activity"
+              :key="day.day"
+              class="aspect-square w-full rounded-[4px]"
+              :class="levelClass(day.level)"
+              :title="`${day.day}: ${day.count} question${day.count === 1 ? '' : 's'}`"
+              aria-hidden="true"
+            />
+          </div>
+          <p class="sr-only">
+            {{ activeDays }} active day{{ activeDays === 1 ? "" : "s" }} in the last
+            {{ ACTIVITY_WEEKS }} weeks.
+          </p>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+            <p class="text-[0.8125rem] leading-snug text-ink-2">
+              Last {{ ACTIVITY_WEEKS }} weeks · darker squares mean more questions answered that day.
+            </p>
+            <div class="flex shrink-0 items-center gap-1" aria-hidden="true">
+              <span class="text-[0.75rem] leading-none text-ink-2">Less</span>
+              <span
+                v-for="level in 5"
+                :key="level"
+                class="size-2.5 rounded-[3px]"
+                :class="levelClass(level - 1)"
+              />
+              <span class="text-[0.75rem] leading-none text-ink-2">More</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section v-if="sessions.length" class="mt-8">

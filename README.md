@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal. **Backup & restore** on Progress & history exports all saved progress as a JSON file and restores it on another device.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal. **Backup & restore** on Progress & history exports all saved progress as a JSON file and restores it on another device. A 9-week **Study activity** heatmap shows daily question counts at a glance.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -47,6 +47,7 @@ src/
     srs.js             spaced-repetition scheduling: boxes, due dates, due queue (useSrs)
     plan.js            exam plan: exam-date countdown, daily question goal, answered-today count (usePlan)
     backup.js          export/import all progress as JSON with validation and rollback (parseBackup, importData)
+    activity.js        study activity heatmap data: per-day counts + 0–4 levels over a 9-week window
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -55,7 +56,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -198,6 +199,7 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - **HistoryView** — shows four overall tiles (sessions, accuracy = correct ÷ all recorded outcomes, questions answered, best exam percent), a **Weak spots** list (topics with at least 2 recorded outcomes, weakest accuracy first, top 8; bar color red < 50%, orange < 80%, green ≥ 80%), the full **Recent sessions** list (newest first, with date, mode, difficulty, score, percent and "ended early" when relevant), and a confirmed **Clear** action.
 - **Drill a weak topic** — every weak-spot row is a button. Tapping it starts a multiple-choice round restricted to that topic's cards that are not marked known (all topics scope, your last MC difficulty). If every card in the topic is known, nothing happens and you stay on Progress & history.
 - **Stats rules** — `overallStats(history)` aggregates counts; `topicStats(history, catalog)` resolves each result's card to its topic, tallies `attempts`, `correct`, `skipped`, `pct`, and sorts by percent ascending, attempts descending, then catalog order. `test/history.test.js` covers the builders, normalization, aggregation, ordering, storage and entry cap.
+- **Study activity heatmap** — `src/game/activity.js` exports `ACTIVITY_WEEKS = 9`, `activityLevel(count)` and `activityByDay(history, today, days)` returning 63 `{ day, count, level }` entries oldest → today. Levels: 0 questions = 0, 1–9 = 1, 10–24 = 2, 25–49 = 3, 50+ = 4. HistoryView renders the grid (7 rows × 9 week columns) with accent-opacity squares, per-cell tooltips, a `Less … More` legend, an `sr-only` active-days summary, and hides the section when there is no history. `test/activity.test.js` covers thresholds, window bounds, date stepping and count sanitisation.
 
 ## Backup & restore
 
