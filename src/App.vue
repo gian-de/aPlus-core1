@@ -15,6 +15,7 @@ import SummaryView from "./components/SummaryView.vue"
 import KnownView from "./components/KnownView.vue"
 import TroubledView from "./components/TroubledView.vue"
 import StudyView from "./components/StudyView.vue"
+import ExamFlow from "./components/ExamFlow.vue"
 
 const screen = ref("home")
 const knownReturn = ref("home")
@@ -67,10 +68,10 @@ function startRound({ difficulty, drafts }) {
   play(difficulty)
 }
 
-function play(difficulty, onlyIds = null) {
+function play(difficulty, onlyIds = null, scope = null) {
   const config = settings.value[mode.value][difficulty]
   const options = { mode: mode.value, difficulty, styles: config.styles, choices: config.choices }
-  let cards = playableCards(catalog, { ...options, topics: config.topics })
+  let cards = playableCards(catalog, { ...options, topics: scope?.topics ?? config.topics })
   if (Array.isArray(onlyIds)) {
     const only = new Set(onlyIds)
     cards = cards.filter((card) => only.has(card.id))
@@ -113,6 +114,12 @@ function drillTroubled() {
   mode.value = "mc"
   play(settings.value.lastLevel.mc, ids)
 }
+
+function drillExamMissed(ids) {
+  if (!ids?.length) return
+  mode.value = "mc"
+  play("hard", ids, { topics: "all" })
+}
 </script>
 
 <template>
@@ -147,6 +154,7 @@ function drillTroubled() {
           :is-installed="isInstalled"
           @mode="openMode"
           @guide="screen = 'guide'"
+          @exam="screen = 'exam'"
           @known="openKnown"
           @troubled="openTroubled"
           @install="install"
@@ -219,6 +227,17 @@ function drillTroubled() {
           @setup="screen = 'setup'"
           @home="screen = 'home'"
         />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'exam'"
+        key="exam"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <ExamFlow @exit="screen = 'home'" @retry-missed="drillExamMissed" />
       </motion.div>
 
       <motion.div

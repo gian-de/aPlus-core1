@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -24,7 +24,7 @@ npm run icons      # regenerate PWA icons from public/icon.svg
 
 ```
 src/
-  App.vue              screen state machine (home, guide, setup, drill, summary, known, troubled)
+  App.vue              screen state machine (home, guide, setup, drill, summary, exam, known, troubled)
   main.js              mounts the app
   install.js           PWA install prompt / online status hook
   data/                card content by exam domain
@@ -37,6 +37,7 @@ src/
     questions.js       multiple-choice generator (define, name, field, reverse, hard variants)
     trivia.js          true/false statement generator
     round.js           card dealer + round helpers
+    exam.js            mock exam builder, domain weighting, grading, scaled score, timer helpers
     useDrill.js        drill state machine (score, grading, skip, know-it)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
@@ -44,8 +45,8 @@ src/
     known.js           persisted set of known cards
     guide.js           helpers for the study guide tables
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
-  components/          Vue screens and controls
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review
+  components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView)
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -138,7 +139,7 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 
 - `aplus-core1-settings` — round settings per mode/difficulty
 - `aplus-core1-known` — cards marked as known (skipped by every round)
-- `aplus-core1-troubled` — cards missed or skipped in a round; a correct answer or marking the card known removes it
+- `aplus-core1-troubled` — cards missed or skipped in a round or on the mock exam; a correct answer or marking the card known removes it
 
 Storage failures (for example private browsing) are caught and ignored; the current visit still works.
 

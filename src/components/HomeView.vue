@@ -12,7 +12,7 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "known", "troubled", "install"])
+const emit = defineEmits(["mode", "guide", "exam", "known", "troubled", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
 
@@ -22,6 +22,15 @@ const modes = [
     title: "Study guide",
     detail: "Ports, Wi-Fi, cables, and abbreviations laid out to scan.",
     tint: "bg-teal",
+    wide: true,
+  },
+  {
+    id: "exam",
+    title: "Mock exam",
+    detail: "Timed, domain-weighted, 30/60/90 questions. No hints until the end.",
+    tint: "bg-ink",
+    icon: "text-bg",
+    wide: true,
   },
   {
     id: "mc",
@@ -36,6 +45,12 @@ const modes = [
     tint: "bg-indigo",
   },
 ]
+
+function openCard(id) {
+  if (id === "guide") emit("guide")
+  else if (id === "exam") emit("exam")
+  else emit("mode", id)
+}
 
 const knownCount = computed(() => catalog.cards.filter((card) => known.value.has(card.id)).length)
 const troubledCount = computed(() => catalog.cards.filter((card) => isTroubled(card.id)).length)
@@ -71,17 +86,22 @@ const domains = computed(() =>
         :transition="{ delay: index * 0.05, duration: 0.25 }"
         :whilePress="{ scale: 0.98 }"
         class="flex w-full min-w-0 items-start gap-4 rounded-3xl bg-card p-5 text-left"
-        :class="{ 'sm:col-span-2': mode.id === 'guide' }"
-        @click="mode.id === 'guide' ? emit('guide') : emit('mode', mode.id)"
+        :class="{ 'sm:col-span-2': mode.wide }"
+        @click="openCard(mode.id)"
       >
         <span
-          class="grid size-11 shrink-0 place-items-center rounded-xl text-white"
-          :class="mode.tint"
+          class="grid size-11 shrink-0 place-items-center rounded-xl"
+          :class="[mode.tint, mode.icon ?? 'text-white']"
           aria-hidden="true"
         >
           <svg v-if="mode.id === 'guide'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2Z" />
             <path d="M12 6.5v13" />
+          </svg>
+          <svg v-else-if="mode.id === 'exam'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="13.5" r="7.5" />
+            <path d="M12 2.5v3.5M9.5 2.5h5" />
+            <path d="M12 9.5v4l2.75 1.75" />
           </svg>
           <svg v-else-if="mode.id === 'mc'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="5" cy="6.5" r="1.6" fill="currentColor" stroke="none" />
