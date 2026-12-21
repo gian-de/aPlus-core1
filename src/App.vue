@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, shallowRef, watch } from "vue"
+import { computed, defineAsyncComponent, ref, shallowRef, watch } from "vue"
 import { useMediaQuery } from "@vueuse/core"
 import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
@@ -20,7 +20,8 @@ import TroubledView from "./components/TroubledView.vue"
 import HistoryView from "./components/HistoryView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
-import FollowAlongView from "./components/FollowAlongView.vue"
+// Follow Along Notes carries ~200 KB of lesson text; load it only when that screen opens.
+const FollowAlongView = defineAsyncComponent(() => import("./components/FollowAlongView.vue"))
 
 const screen = ref("home")
 const knownReturn = ref("home")
