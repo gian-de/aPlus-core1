@@ -7,11 +7,13 @@ import MissWalkthrough from "./MissWalkthrough.vue"
 import { catalog } from "../game/catalog.js"
 import { useTrouble } from "../game/trouble.js"
 import { useStreak } from "../game/streak.js"
+import { useHistory } from "../game/history.js"
 import { buildExam, examDurationSeconds, gradeExam } from "../game/exam.js"
 
 const emit = defineEmits(["exit", "retry-missed"])
 const { add: addTrouble, remove: removeTrouble } = useTrouble()
 const { recordToday } = useStreak()
+const { addExam } = useHistory()
 
 const phase = ref("setup")
 const length = ref(60)
@@ -58,6 +60,7 @@ function submitExam(finalAnswers) {
   if (phase.value !== "run") return
   recordToday()
   const graded = gradeExam(questions.value, finalAnswers, catalog)
+  addExam(graded)
   const missedIds = [
     ...new Set(
       graded.items

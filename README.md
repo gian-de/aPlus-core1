@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -43,6 +43,7 @@ src/
     exam.js            mock exam builder, domain weighting, grading, scaled score, timer helpers
     useDrill.js        drill state machine (score, grading, skip, know-it, combo/bestCombo)
     streak.js          daily study streak store (dayKey, daysBetween, nextStreak, activeStreak, useStreak)
+    history.js         saved session history, overall stats, and per-topic weak-spot stats (useHistory)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -50,8 +51,8 @@ src/
     guide.js           helpers for the study guide tables
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
-                       FollowAlongView / LessonDeck)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak
+                       FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -177,6 +178,14 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - `aplus-core1-known` — cards marked as known (skipped by every round)
 - `aplus-core1-troubled` — cards missed or skipped in a round or on the mock exam; a correct answer or marking the card known removes it
 - `aplus-core1-streak` — `{ lastDay, count, best }` daily study streak; finishing a round or submitting an exam marks today, consecutive days increment, a missed day resets the count while `best` is kept
+- `aplus-core1-history` — newest-first array of up to 40 saved sessions. Each entry stores the kind (`drill` or `exam`), mode, difficulty, counts, percent, date, and compact per-card results (`{ cardId, outcome }`). Rounds and exams are added automatically when they finish (quitting a drill with 0 answers does not add one). `Progress & history` can clear it with confirmation.
+
+## Progress & history
+
+- **Saving** — `src/game/history.js` exposes `drillEntry` / `examEntry` builders, `overallStats`, `topicStats`, and the `useHistory()` store (`addDrill`, `addExam`, `clear`). App.vue records each finished/early-ended drill in `finish()`; ExamFlow records each graded exam in `submitExam()`. Storage is capped at `MAX_ENTRIES = 40` and tolerant of corrupt or blocked `localStorage`.
+- **Home** — a "Progress & history" row (with session count) sits inside the "Progress by domain" section.
+- **HistoryView** — shows four overall tiles (sessions, accuracy = correct ÷ all recorded outcomes, questions answered, best exam percent), a **Weak spots** list (topics with at least 2 recorded outcomes, weakest accuracy first, top 8; bar color red < 50%, orange < 80%, green ≥ 80%), the full **Recent sessions** list (newest first, with date, mode, difficulty, score, percent and "ended early" when relevant), and a confirmed **Clear** action.
+- **Stats rules** — `overallStats(history)` aggregates counts; `topicStats(history, catalog)` resolves each result's card to its topic, tallies `attempts`, `correct`, `skipped`, `pct`, and sorts by percent ascending, attempts descending, then catalog order. `test/history.test.js` covers the builders, normalization, aggregation, ordering, storage and entry cap.
 
 ## Fun + polish
 

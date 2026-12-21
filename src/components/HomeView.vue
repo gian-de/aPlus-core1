@@ -6,6 +6,7 @@ import { exam } from "../data/index.js"
 import { useKnown } from "../game/known.js"
 import { useTrouble } from "../game/trouble.js"
 import { dayKey, activeStreak, useStreak } from "../game/streak.js"
+import { useHistory } from "../game/history.js"
 
 defineProps({
   canInstall: { type: Boolean, default: false },
@@ -13,10 +14,11 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "install"])
+const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "history", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
 const { streak } = useStreak()
+const { history } = useHistory()
 const today = dayKey()
 const streakNow = computed(() => activeStreak(streak.value, today))
 const streakBest = computed(() => streak.value.best ?? 0)
@@ -172,6 +174,20 @@ const domains = computed(() =>
         </div>
       </div>
       <p class="section-note">A card counts once you mark it known.</p>
+      <div class="grouped mt-3">
+        <button
+          type="button"
+          class="flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill"
+          @click="emit('history')"
+        >
+          <span class="grow font-medium">Progress & history</span>
+          <span class="text-ink-2 tabular-nums">{{ history.length }}</span>
+          <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
+            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+      <p class="section-note">Recent sessions and weakest topics.</p>
     </section>
 
     <section class="mt-7">

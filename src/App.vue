@@ -6,6 +6,7 @@ import { catalog, catalogError } from "./game/catalog.js"
 import { useKnown } from "./game/known.js"
 import { useTrouble } from "./game/trouble.js"
 import { useStreak } from "./game/streak.js"
+import { useHistory } from "./game/history.js"
 import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
 import { loadSettings, saveSettings } from "./game/settings.js"
 import { useInstall } from "./install.js"
@@ -15,6 +16,7 @@ import DrillView from "./components/DrillView.vue"
 import SummaryView from "./components/SummaryView.vue"
 import KnownView from "./components/KnownView.vue"
 import TroubledView from "./components/TroubledView.vue"
+import HistoryView from "./components/HistoryView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
 import FollowAlongView from "./components/FollowAlongView.vue"
@@ -30,6 +32,7 @@ const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
 const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
 const { recordToday } = useStreak()
+const { addDrill } = useHistory()
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 const { canInstall, offlineReady, isInstalled, online, install } = useInstall()
 
@@ -99,6 +102,7 @@ function play(difficulty, onlyIds = null, scope = null) {
 
 function finish(result) {
   recordToday()
+  if (round.value) addDrill(result, round.value)
   summary.value = result
   screen.value = "summary"
 }
@@ -162,6 +166,7 @@ function drillExamMissed(ids) {
           @notes="screen = 'notes'"
           @known="openKnown"
           @troubled="openTroubled"
+          @history="screen = 'history'"
           @install="install"
         />
       </motion.div>
@@ -254,6 +259,17 @@ function drillExamMissed(ids) {
         :transition="screenMove"
       >
         <FollowAlongView @back="screen = 'home'" />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'history'"
+        key="history"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <HistoryView @back="screen = 'home'" />
       </motion.div>
 
       <motion.div
