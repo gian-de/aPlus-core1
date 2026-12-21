@@ -1,11 +1,17 @@
 <script setup>
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import AppBar from "./AppBar.vue"
+import { serializeExport, parseBackup, importData } from "../game/backup.js"
 import { catalog } from "../game/catalog.js"
 import { overallStats, topicStats, useHistory } from "../game/history.js"
+import { dayKey } from "../game/streak.js"
 
 const emit = defineEmits(["back", "drill-topic"])
 const { history, clear } = useHistory()
+
+const fileInput = ref(null)
+const backupMessage = ref("")
+const backupError = ref(false)
 
 const overall = computed(() => overallStats(history.value))
 const topics = computed(() => topicStats(history.value, catalog))
@@ -59,6 +65,74 @@ function barClass(pct) {
 
 function clearAll() {
   if (window.confirm("Clear all saved session history?")) clear()
+}
+
+function showBackupResult(message, isError = false) {
+  backupMessage.value = message
+  backupError.value = isError
+}
+
+function exportProgress() {
+  let url = ""
+  try {
+    const text = serializeExport()
+    if (!text) {
+      showBackupResult("Couldn't export progress. Please try again.", true)
+      return
+    }
+    const blob = new Blob([text], { type: "application/json" })
+    url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `aplus-core1-progress-${dayKey()}.json`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    showBackupResult("Exported progress to a JSON file.")
+  } catch {
+    showBackupResult("Couldn't export progress. Please try again.", true)
+  } finally {
+    if (url) URL.revokeObjectURL(url)
+  }
+}
+
+function pickFile() {
+  backupMessage.value = ""
+  backupError.value = false
+  fileInput.value?.click()
+}
+
+async function onFile(event) {
+  const input = event.target
+  const file = input?.files?.[0]
+  if (!file) return
+  try {
+    let text = ""
+    try {
+      text = await file.text()
+    } catch {
+      showBackupResult("Couldn't read that file. Please try again.", true)
+      return
+    }
+    const parsed = parseBackup(text)
+    if (!parsed.ok) {
+      showBackupResult(parsed.error || "That file isn't a valid backup.", true)
+      return
+    }
+    if (!window.confirm("Replace all progress on this device with this backup?")) return
+    const result = importData(parsed.backup)
+    if (!result.ok) {
+      showBackupResult(result.error || "Couldn't import that backup.", true)
+      return
+    }
+    showBackupResult("Import complete — reloading…")
+    window.location.reload()
+  } catch {
+    showBackupResult("Couldn't import that backup. Please try again.", true)
+  } finally {
+    // Reset so picking the same file again still fires change.
+    if (input) input.value = ""
+  }
 }
 </script>
 
@@ -179,6 +253,49 @@ function clearAll() {
             </div>
           </li>
         </ul>
+      </section>
+
+      <section class="mt-8">
+        <h2 class="section-label">Backup &amp; restore</h2>
+        <div class="grouped p-4">
+          <p class="text-[0.9375rem] leading-snug text-ink-2">
+            Save all progress to a JSON file, or restore it on another device. Importing replaces everything
+            saved here.
+          </p>
+          <div class="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              class="min-h-[3.25rem] rounded-2xl bg-accent px-4 text-[1.0625rem] font-semibold text-on-accent active:opacity-80"
+              @click="exportProgress"
+            >
+              Export progress
+            </button>
+            <button
+              type="button"
+              class="min-h-[3.25rem] rounded-2xl bg-fill px-4 text-[1.0625rem] font-semibold text-accent active:opacity-70"
+              @click="pickFile"
+            >
+              Import progress
+            </button>
+          </div>
+          <input
+            ref="fileInput"
+            type="file"
+            accept="application/json,.json"
+            class="sr-only"
+            aria-hidden="true"
+            tabindex="-1"
+            @change="onFile"
+          />
+          <p
+            v-if="backupMessage"
+            class="mt-2.5 text-[0.875rem] leading-snug"
+            :class="backupError ? 'text-bad' : 'text-good'"
+            role="status"
+          >
+            {{ backupMessage }}
+          </p>
+        </div>
       </section>
     </main>
   </div>

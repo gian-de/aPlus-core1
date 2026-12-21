@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal. **Backup & restore** on Progress & history exports all saved progress as a JSON file and restores it on another device.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -46,6 +46,7 @@ src/
     history.js         saved session history, overall stats, and per-topic weak-spot stats (useHistory)
     srs.js             spaced-repetition scheduling: boxes, due dates, due queue (useSrs)
     plan.js            exam plan: exam-date countdown, daily question goal, answered-today count (usePlan)
+    backup.js          export/import all progress as JSON with validation and rollback (parseBackup, importData)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -54,7 +55,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -197,6 +198,14 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - **HistoryView** — shows four overall tiles (sessions, accuracy = correct ÷ all recorded outcomes, questions answered, best exam percent), a **Weak spots** list (topics with at least 2 recorded outcomes, weakest accuracy first, top 8; bar color red < 50%, orange < 80%, green ≥ 80%), the full **Recent sessions** list (newest first, with date, mode, difficulty, score, percent and "ended early" when relevant), and a confirmed **Clear** action.
 - **Drill a weak topic** — every weak-spot row is a button. Tapping it starts a multiple-choice round restricted to that topic's cards that are not marked known (all topics scope, your last MC difficulty). If every card in the topic is known, nothing happens and you stay on Progress & history.
 - **Stats rules** — `overallStats(history)` aggregates counts; `topicStats(history, catalog)` resolves each result's card to its topic, tallies `attempts`, `correct`, `skipped`, `pct`, and sorts by percent ascending, attempts descending, then catalog order. `test/history.test.js` covers the builders, normalization, aggregation, ordering, storage and entry cap.
+
+## Backup & restore
+
+- **Format** — `src/game/backup.js` exports `BACKUP_APP = "aplus-core1"`, `BACKUP_VERSION = 1`, `EXPORT_KEYS`, `exportData`, `serializeExport`, `parseBackup`, and `importData`. An exported backup is `{ app, version, exportedAt, data }` where `data` covers the seven app keys: `aplus-core1-settings`, `-known`, `-troubled`, `-streak`, `-history`, `-srs`, and `-plan`. Unrelated `localStorage` keys are never exported or touched.
+- **Validation** — `parseBackup(text)` rejects invalid JSON, wrong app/version/data shape, and wrong value types per key (`settings`, `streak`, `srs`, `plan` must be objects; `known`, `troubled`, `history` must be arrays), returning `{ ok: false, error }` with a short user-friendly message.
+- **Import** — `importData` performs a full restore: keys present in the backup are written, absent app keys are removed, and on any storage failure previously stored values are rolled back best-effort. Partial backups are valid (missing keys clear those app keys).
+- **UI** — the "Backup & restore" section at the bottom of Progress & history (always visible, even with no history): **Export progress** downloads `aplus-core1-progress-YYYY-MM-DD.json`; **Import progress** opens a file picker, validates the file, asks for confirmation before replacing local progress, then reloads so all stores pick up the restored data. Errors (bad JSON, wrong shape, bad types, blocked storage) show a short red status message and never change stored progress.
+- **Tests** — `test/backup.test.js` covers export filtering, round-trip fidelity, every validation error, full-restore semantics, rollback on storage failure, and unrelated-key isolation.
 
 ## Exam plan
 
