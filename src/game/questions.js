@@ -1,4 +1,7 @@
 import { byCloseness, displayTerm, fill, pickOne, shuffle, unique } from "./model.js"
+import { explainOption, NONE_ID } from "./optionNotes.js"
+
+export { NONE_ID }
 
 export const QUESTION_MAX = 200
 
@@ -10,7 +13,6 @@ export const STYLES = [
 
 export const STYLE_IDS = STYLES.map((style) => style.id)
 
-export const NONE_ID = "none"
 const NONE_LABEL = "None of the above"
 const NONE_CHANCE = 0.25
 const HARD_WEIGHTS = { name: 3, reverse: 3, field: 2, define: 1 }
@@ -106,6 +108,13 @@ function withIds(options) {
   return options.map((option, index) => ({ id: option.id ?? `o${index}`, ...option }))
 }
 
+function explainedOptions(kind, card, rawOptions, ctx, fieldKey) {
+  return withIds(rawOptions).map((option) => ({
+    ...option,
+    explanation: explainOption({ card, kind, option, catalog: ctx.catalog, fieldKey }),
+  }))
+}
+
 function defineQuestion(card, ctx) {
   const { catalog, difficulty, choices, rng } = ctx
   const wrong = unique(
@@ -113,12 +122,13 @@ function defineQuestion(card, ctx) {
       .map((rival) => rival.def)
       .filter((def) => def !== card.def),
   )
+  const raw = assemble({ correct: card.def, wrong, choices, difficulty, allowNone: true, rng })
   return {
     ask: "What is it?",
     prompt: displayTerm(card),
     promptKind: "term",
     multi: false,
-    options: withIds(assemble({ correct: card.def, wrong, choices, difficulty, allowNone: true, rng })),
+    options: explainedOptions("define", card, raw, ctx),
     notes: [card.id],
   }
 }
@@ -131,12 +141,13 @@ function nameQuestion(card, ctx) {
       .map((rival) => rival.term)
       .filter((term) => term !== card.term),
   )
+  const raw = assemble({ correct: card.term, wrong, choices, difficulty, allowNone: true, rng })
   return {
     ask: topic.nameAsk,
     prompt: card.def,
     promptKind: "sentence",
     multi: false,
-    options: withIds(assemble({ correct: card.term, wrong, choices, difficulty, allowNone: true, rng })),
+    options: explainedOptions("name", card, raw, ctx),
     notes: [card.id],
   }
 }
@@ -158,12 +169,14 @@ function fieldQuestion(card, ctx) {
   const field = topic.fields[key]
   const value = card.values[key]
   const wrong = wrongValues(card, topic, key, catalog, difficulty, rng)
+  const raw = assemble({ correct: value, wrong, choices, difficulty, allowNone: true, rng })
   return {
     ask: field.ask,
     prompt: displayTerm(card),
     promptKind: "term",
     multi: false,
-    options: withIds(assemble({ correct: value, wrong, choices, difficulty, allowNone: true, rng })),
+    fieldKey: key,
+    options: explainedOptions("field", card, raw, ctx, key),
     notes: [card.id],
   }
 }
@@ -183,26 +196,31 @@ function reverseQuestion(card, ctx) {
 
   if (difficulty !== "hard") {
     const listed = [card, ...others.slice(0, choices - 1)]
+    const raw = shuffle(listed, rng).map((item) => ({ label: item.term, correct: item === card }))
     return {
       ask: "Pick one",
       prompt: fill(field.reverse, { value }),
       promptKind: "sentence",
       multi: false,
-      options: withIds(shuffle(listed, rng).map((item) => ({ label: item.term, correct: item === card }))),
+      fieldKey: key,
+      options: explainedOptions("reverse", card, raw, ctx, key),
       notes: [card.id],
     }
   }
 
   const target = Math.max(choices, holders.length + 1)
   const listed = [...holders, ...others.slice(0, target - holders.length)]
+  const raw = shuffle(listed, rng).map((item) => ({
+    label: item.term,
+    correct: item.values[key] === value,
+  }))
   return {
     ask: "Select all that apply",
     prompt: fill(field.reverse, { value }),
     promptKind: "sentence",
     multi: true,
-    options: withIds(
-      shuffle(listed, rng).map((item) => ({ label: item.term, correct: item.values[key] === value })),
-    ),
+    fieldKey: key,
+    options: explainedOptions("reverse", card, raw, ctx, key),
     notes: holders.map((item) => item.id),
   }
 }

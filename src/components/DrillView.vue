@@ -4,6 +4,7 @@ import { useMediaQuery } from "@vueuse/core"
 import AppBar from "./AppBar.vue"
 import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
+import OptionBreakdown from "./OptionBreakdown.vue"
 import { catalog } from "../game/catalog.js"
 import { useDrill } from "../game/useDrill.js"
 import { NONE_ID } from "../game/questions.js"
@@ -254,6 +255,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
           <p class="font-semibold" :class="result.outcome === 'skipped' ? 'text-warn' : 'text-bad'">{{ verdict }}</p>
           <p v-if="tfLine" class="mt-1 leading-snug">{{ tfLine }}</p>
           <p v-else-if="noneWasRight" class="mt-1 leading-snug">None of the listed answers fit.</p>
+          <OptionBreakdown v-if="!binary" :options="question.options" :picked="picked" />
           <div class="mt-3 space-y-3 border-t border-line pt-3">
             <NoteCard v-for="card in notes" :key="card.id" :card="card" />
           </div>

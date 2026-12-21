@@ -4,6 +4,7 @@ import { motion } from "motion-v"
 import AppBar from "./AppBar.vue"
 import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
+import OptionBreakdown from "./OptionBreakdown.vue"
 import { catalog } from "../game/catalog.js"
 import { PASS_SCORE, SCALE_MAX } from "../game/exam.js"
 import { useKnown } from "../game/known.js"
@@ -43,6 +44,11 @@ const missedRows = computed(() =>
     outcome: item.outcome,
     picked: item.pickedLabels ?? [],
     correct: item.correctLabels ?? [],
+    kind: item.question.kind,
+    options: item.question.options ?? [],
+    pickedIds: (item.pickedLabels ?? [])
+      .map((label) => item.question.options.find((o) => o.label === label)?.id)
+      .filter(Boolean),
     card: catalog.cardById.get(item.question.cardId) ?? null,
   })),
 )
@@ -202,6 +208,7 @@ function retryMissed() {
                 Correct answer: {{ row.correct.join(", ") }}
               </p>
             </div>
+            <OptionBreakdown v-if="row.kind !== 'tf'" :options="row.options" :picked="row.pickedIds" />
             <div v-if="row.card" class="mt-3 border-t border-line pt-3">
               <NoteCard :card="row.card" />
             </div>

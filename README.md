@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal. **Backup & restore** on Progress & history exports all saved progress as a JSON file and restores it on another device. A 9-week **Study activity** heatmap shows daily question counts at a glance.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. Missed or skipped multiple-choice questions (easy and hard) break down every option A–F with a short explanation of what it is and why it does not fit. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal. **Backup & restore** on Progress & history exports all saved progress as a JSON file and restores it on another device. A 9-week **Study activity** heatmap shows daily question counts at a glance.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -41,6 +41,7 @@ src/
     trivia.js          true/false statement generator
     round.js           card dealer + round helpers
     exam.js            mock exam builder, domain weighting, grading, scaled score, timer helpers
+    optionNotes.js     concise per-option explanations for multiple-choice questions (define/name/field/reverse)
     useDrill.js        drill state machine (score, grading, skip, know-it, combo/bestCombo)
     streak.js          daily study streak store (dayKey, daysBetween, nextStreak, activeStreak, useStreak)
     history.js         saved session history, overall stats, and per-topic weak-spot stats (useHistory)
@@ -56,7 +57,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme, optionNotes
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -174,6 +175,18 @@ After the notes were written, each lesson was audited against the existing cards
 - `src/game/catalog.js` merges `why-gaps.js` with `why.js` for explanation lookups.
 - `test/gapFill.test.js` locks in the split: 547 original cards / 66 original topics remain unchanged, and 118 gap cards / 24 gap topics are added on top (665 cards / 90 topics total).
 - New gap cards are ordinary cards: they appear in drills, mock exams, troubled cards, and study counts automatically.
+
+## Option explanations
+
+Every multiple-choice question option (easy and hard) is `{ id, label, correct, explanation }`. `src/game/optionNotes.js` builds the short plain-text `explanation` (≤ 140 characters, usually ≤ 112) at question-generation time:
+
+- **define** (term → meaning): correct says `Matches <term>.`; a wrong definition says `Describes <other term>.`
+- **name** (meaning → term): correct says `Matches this description.`; a wrong term says `<term>: <its definition>` so you see what that option actually means.
+- **field** (term → spec value): correct says `Correct for <term>.`; a wrong value says `Belongs to <card(s)>.` naming the other card(s) in the topic with that value.
+- **reverse** (spec value → term): correct says `Matches <value>.`; a wrong term says `<term> uses <its value>.`
+- **None of the above**: `None of the other choices fit.` when correct, `The correct answer is listed among the choices.` when it is a wrong option.
+
+`field` and `reverse` questions also expose `fieldKey`. `OptionBreakdown.vue` renders the A/B/C… list with `Correct` and `Your pick` pills plus each explanation line. It appears in DrillView whenever a non-true/false answer is wrong or skipped (above the NoteCard explanation), and inside every non-TF missed question on the mock exam results screen. True/false questions keep their existing one-line explanation. `test/optionNotes.test.js` generates questions across all cards in easy and hard modes and checks every option's explanation for correctness and length; `test/questions.test.js` continues to validate option ids/labels/correctness.
 
 ## Progress storage
 
