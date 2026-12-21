@@ -160,7 +160,8 @@ Every card id (`<topicId>/<card id or slug of term>`) needs a longer explanation
     cards: [{ title: "Short slide-style heading", bullets: ["Note one.", "Note two."] }],
   }
   ```
-- `src/components/FollowAlongView.vue` renders the vertical feed, a jump-to-lesson `<select>`, and one `<LessonDeck>` per lesson. `LessonDeck.vue` is the horizontal scroll-snap carousel: each note card fills the deck width with a capped height (`min(70dvh, 36rem)`), arrow buttons, dot indicators, and Left/Right keyboard support when focused.
+- `src/components/FollowAlongView.vue` renders the vertical feed, a live search box, a jump-to-lesson `<select>`, and one `<LessonDeck>` per lesson. `LessonDeck.vue` is the horizontal scroll-snap carousel: each note card fills the deck width with a capped height (`min(70dvh, 36rem)`), arrow buttons, dot indicators, and Left/Right keyboard support when focused.
+- **Search** — typing in the "Search" box filters all 63 lessons and 465 cards live (case-insensitive): a lesson whose title or code matches keeps all its cards; otherwise only cards whose title or bullets match are shown. Matching counts are summarized under the box, Clear/Escape resets the filter, a no-match state offers "Clear search", and jumping to a lesson while searching clears the query first. Decks are keyed by the query so counters reset to 1 on every filter change. `FollowAlongView` is lazy-loaded via `defineAsyncComponent` so the ~254 KB lesson payload is only fetched when the notes screen opens.
 - `test/followAlong.test.js` checks lesson order, metadata, card counts (3–15 per lesson), title uniqueness, bullet counts/lengths, and that every lesson is populated with real notes.
 
 Attribution: notes are summarized from Professor Messer's free A+ 220-1201 training course. This project is not affiliated with CompTIA or Professor Messer.
