@@ -12,7 +12,7 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "exam", "known", "troubled", "install"])
+const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
 
@@ -44,11 +44,20 @@ const modes = [
     detail: "Endless statements. Fast taps to find what you don't know.",
     tint: "bg-indigo",
   },
+  {
+    id: "notes",
+    title: "Follow Along Notes",
+    detail: "Professor Messer's lessons as swipeable notes. Scroll for the next video.",
+    tint: "bg-good",
+    icon: "text-bg",
+    wide: true,
+  },
 ]
 
 function openCard(id) {
   if (id === "guide") emit("guide")
   else if (id === "exam") emit("exam")
+  else if (id === "notes") emit("notes")
   else emit("mode", id)
 }
 
@@ -108,6 +117,11 @@ const domains = computed(() =>
             <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
             <circle cx="5" cy="17.5" r="1.6" fill="currentColor" stroke="none" />
             <path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20" />
+          </svg>
+          <svg v-else-if="mode.id === 'notes'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="3.5" width="15" height="17" rx="2.5" />
+            <path d="M5 8h-2M5 12h-2M5 16h-2" />
+            <path d="M10 9h6M10 13h6M10 17h3.5" />
           </svg>
           <svg v-else viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="m3.5 12.5 3 3 5.5-7" />

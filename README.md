@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -31,6 +31,7 @@ src/
     1-mobile.js  2-networking.js  3-hardware.js  4-virtualization.js  5-troubleshooting.js
     why.js             longer "why" explanation for every card, keyed by card id
     guide.js           study-guide tables and abbreviation list
+    followAlong/       Follow Along Notes decks, one file per lesson group + index.js
     index.js           exam metadata + ordered domains
   game/                logic (no DOM, testable under node --test)
     catalog.js         validates and builds the data into domains/topics/cards lookups
@@ -45,8 +46,9 @@ src/
     known.js           persisted set of known cards
     guide.js           helpers for the study guide tables
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
-  components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam
+  components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
+                       FollowAlongView / LessonDeck)
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -132,6 +134,28 @@ Every card id (`<topicId>/<card id or slug of term>`) needs a longer explanation
 ```
 
 `abbreviations` lists the abbreviations worth memorizing; full names come from cards or `extraAbbreviations`.
+
+## Follow Along Notes
+
+`src/data/followAlong/` holds 63 lesson decks (the welcome video plus lessons 1.1 through 5.6) with 465 swipeable note cards summarized from the English closed captions of Professor Messer's free CompTIA A+ 220-1201 course videos. Notes are original summaries in this project's own words; no video or slide images are copied, bundled, or embedded.
+
+- `index.js` exports `lessons` (playlist order), `sections` (Getting Started, Mobile Devices, Networking, Hardware, Virtualization and Cloud, Hardware and Network Troubleshooting), and `lessonById`.
+- Each lesson lives in its domain file (`0-start.js`, `1-mobile.js`, …) and follows this shape:
+  ```js
+  {
+    id: "zODZ0i-Iark", // YouTube video id; unique, also used for anchor ids
+    videoId: "zODZ0i-Iark",
+    code: "1.1", // "start" for the welcome video
+    title: "Laptop Hardware",
+    domainId: "1",
+    duration: 1002, // seconds
+    cards: [{ title: "Short slide-style heading", bullets: ["Note one.", "Note two."] }],
+  }
+  ```
+- `src/components/FollowAlongView.vue` renders the vertical feed, a jump-to-lesson `<select>`, and one `<LessonDeck>` per lesson. `LessonDeck.vue` is the horizontal scroll-snap carousel: each note card fills the deck width with a capped height (`min(70dvh, 36rem)`), arrow buttons, dot indicators, and Left/Right keyboard support when focused.
+- `test/followAlong.test.js` checks lesson order, metadata, card counts (3–15 per lesson), title uniqueness, bullet counts/lengths, and that every lesson is populated with real notes.
+
+Attribution: notes are summarized from Professor Messer's free A+ 220-1201 training course. This project is not affiliated with CompTIA or Professor Messer.
 
 ## Progress storage
 

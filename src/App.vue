@@ -16,6 +16,7 @@ import KnownView from "./components/KnownView.vue"
 import TroubledView from "./components/TroubledView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
+import FollowAlongView from "./components/FollowAlongView.vue"
 
 const screen = ref("home")
 const knownReturn = ref("home")
@@ -155,6 +156,7 @@ function drillExamMissed(ids) {
           @mode="openMode"
           @guide="screen = 'guide'"
           @exam="screen = 'exam'"
+          @notes="screen = 'notes'"
           @known="openKnown"
           @troubled="openTroubled"
           @install="install"
@@ -238,6 +240,17 @@ function drillExamMissed(ids) {
         :transition="screenMove"
       >
         <ExamFlow @exit="screen = 'home'" @retry-missed="drillExamMissed" />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'notes'"
+        key="notes"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <FollowAlongView @back="screen = 'home'" />
       </motion.div>
 
       <motion.div
