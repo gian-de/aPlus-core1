@@ -141,6 +141,15 @@ function drillExamMissed(ids) {
   mode.value = "mc"
   play("hard", ids, { topics: "all" })
 }
+
+function drillTopic(topicId) {
+  const topic = catalog.topicById.get(topicId)
+  if (!topic) return
+  const ids = topic.cards.filter((card) => !isKnown(card.id)).map((card) => card.id)
+  if (!ids.length) return
+  mode.value = "mc"
+  play(settings.value.lastLevel.mc, ids, { topics: "all" })
+}
 </script>
 
 <template>
@@ -283,7 +292,7 @@ function drillExamMissed(ids) {
         :exit="leave"
         :transition="screenMove"
       >
-        <HistoryView @back="screen = 'home'" />
+        <HistoryView @back="screen = 'home'" @drill-topic="drillTopic" />
       </motion.div>
 
       <motion.div

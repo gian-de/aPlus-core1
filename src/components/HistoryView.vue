@@ -4,7 +4,7 @@ import AppBar from "./AppBar.vue"
 import { catalog } from "../game/catalog.js"
 import { overallStats, topicStats, useHistory } from "../game/history.js"
 
-const emit = defineEmits(["back"])
+const emit = defineEmits(["back", "drill-topic"])
 const { history, clear } = useHistory()
 
 const overall = computed(() => overallStats(history.value))
@@ -118,7 +118,14 @@ function clearAll() {
       <section v-if="topics.length" class="mt-8">
         <h2 class="section-label">Weak spots</h2>
         <div v-if="weak.length" class="grouped divide-y divide-line">
-          <div v-for="topic in weak" :key="topic.topicId" class="px-4 py-3">
+          <button
+            v-for="topic in weak"
+            :key="topic.topicId"
+            type="button"
+            class="flex w-full flex-col gap-0 px-4 py-3 text-left active:bg-fill"
+            :aria-label="'Drill ' + topic.topicTitle"
+            @click="emit('drill-topic', topic.topicId)"
+          >
             <div class="flex items-baseline justify-between gap-3">
               <div class="min-w-0">
                 <p class="font-medium leading-snug">{{ topic.topicTitle }}</p>
@@ -131,17 +138,17 @@ function clearAll() {
                 <p class="text-[0.8125rem] leading-snug text-ink-2">{{ topic.pct }}%</p>
               </div>
             </div>
-            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
+            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-fill">
               <div
                 class="h-full rounded-full transition-[width] duration-500"
                 :class="barClass(topic.pct)"
                 :style="{ width: `${barWidth(topic.pct)}%` }"
               />
             </div>
-          </div>
+          </button>
         </div>
         <p v-if="weak.length" class="section-note">
-          Lowest accuracy first. Topics need at least 2 answers to show up here.
+          Lowest accuracy first. Tap a topic to drill it. Topics need at least 2 answers to show up here.
         </p>
         <p v-else class="section-note">Answer a few more questions to see your weak spots.</p>
       </section>
