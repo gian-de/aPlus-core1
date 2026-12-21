@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson. Daily streaks, combo counters, and small confetti celebrations keep the grind fun, and **Progress & history** saves every finished round and exam on-device with overall accuracy, recent sessions, and your weakest topics. A spaced-repetition **Due for review** queue brings cards back after 1, 3, 7, and 14 days. An **Exam plan** section on Home tracks your exam-date countdown and a daily question goal.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -45,6 +45,7 @@ src/
     streak.js          daily study streak store (dayKey, daysBetween, nextStreak, activeStreak, useStreak)
     history.js         saved session history, overall stats, and per-topic weak-spot stats (useHistory)
     srs.js             spaced-repetition scheduling: boxes, due dates, due queue (useSrs)
+    plan.js            exam plan: exam-date countdown, daily question goal, answered-today count (usePlan)
     trouble.js         persistent list of missed cards (localStorage)
     review.js          pure helpers for miss walkthroughs and topic breakdowns
     settings.js        persisted round settings
@@ -53,7 +54,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -196,6 +197,13 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - **HistoryView** — shows four overall tiles (sessions, accuracy = correct ÷ all recorded outcomes, questions answered, best exam percent), a **Weak spots** list (topics with at least 2 recorded outcomes, weakest accuracy first, top 8; bar color red < 50%, orange < 80%, green ≥ 80%), the full **Recent sessions** list (newest first, with date, mode, difficulty, score, percent and "ended early" when relevant), and a confirmed **Clear** action.
 - **Drill a weak topic** — every weak-spot row is a button. Tapping it starts a multiple-choice round restricted to that topic's cards that are not marked known (all topics scope, your last MC difficulty). If every card in the topic is known, nothing happens and you stay on Progress & history.
 - **Stats rules** — `overallStats(history)` aggregates counts; `topicStats(history, catalog)` resolves each result's card to its topic, tallies `attempts`, `correct`, `skipped`, `pct`, and sorts by percent ascending, attempts descending, then catalog order. `test/history.test.js` covers the builders, normalization, aggregation, ordering, storage and entry cap.
+
+## Exam plan
+
+- **Settings** — `src/game/plan.js` exports `DEFAULT_GOAL = 20`, `GOAL_OPTIONS = [10, 20, 30, 50]`, `normalizePlan`, `daysUntil`, `answeredOn`, and `usePlan()` (`plan`, `setExamDate`, `setDailyGoal`). Stored under `aplus-core1-plan` as `{ examDate: "YYYY-MM-DD" | "", dailyGoal: number }`; `examDate` must be a real date or it clears to `""`, and `dailyGoal` must be an integer from 1 to 200 or it falls back to 20.
+- **Home UI** — the "Exam plan" section sits between the mode cards and "Progress by domain": a native date input with a live countdown (`No date set`, `N day(s) to go`, `Exam is today!`, `N days ago`) and a daily-goal select with `answeredToday/dailyGoal` text and a progress bar capped at 100%.
+- **Today's count** — `answeredOn(history, day)` sums `correct + wrong + skipped` across history entries whose local calendar date matches today. Since it reads saved history, a round finished during the current Home visit appears after the next Home mount/reload (same as the streak chip).
+- **Tests** — `test/plan.test.js` covers date validation, goal bounds, day math across month/year/leap boundaries, per-day history aggregation, store setters and malformed storage.
 
 ## Fun + polish
 

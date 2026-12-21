@@ -7,6 +7,7 @@ import { useKnown } from "../game/known.js"
 import { useTrouble } from "../game/trouble.js"
 import { dayKey, activeStreak, useStreak } from "../game/streak.js"
 import { useHistory } from "../game/history.js"
+import { usePlan, daysUntil, answeredOn, GOAL_OPTIONS } from "../game/plan.js"
 import { useSrs, dueCardIds } from "../game/srs.js"
 
 defineProps({
@@ -20,6 +21,7 @@ const { known } = useKnown()
 const { isTroubled } = useTrouble()
 const { streak } = useStreak()
 const { history } = useHistory()
+const { plan, setExamDate, setDailyGoal } = usePlan()
 const { srs } = useSrs()
 const today = dayKey()
 const dueCards = computed(() =>
@@ -27,6 +29,14 @@ const dueCards = computed(() =>
 )
 const streakNow = computed(() => activeStreak(streak.value, today))
 const streakBest = computed(() => streak.value.best ?? 0)
+const daysLeft = computed(() => (plan.value.examDate ? daysUntil(plan.value.examDate, today) : null))
+const doneToday = computed(() => answeredOn(history.value, today))
+const planPct = computed(() => Math.min(100, Math.round((doneToday.value / plan.value.dailyGoal) * 100)))
+const goalOptions = computed(() =>
+  GOAL_OPTIONS.includes(plan.value.dailyGoal)
+    ? GOAL_OPTIONS
+    : [...GOAL_OPTIONS, plan.value.dailyGoal].sort((a, b) => a - b),
+)
 
 const modes = [
   {
@@ -161,6 +171,68 @@ const domains = computed(() =>
         </span>
       </motion.button>
     </div>
+
+    <section class="mt-7">
+      <h2 class="section-label">Exam plan</h2>
+      <div class="grouped divide-y divide-line">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+          <div class="min-w-0">
+            <p class="font-medium">Exam date</p>
+            <input
+              type="date"
+              :value="plan.examDate"
+              aria-label="Exam date"
+              class="mt-1 min-h-11 rounded-xl bg-fill px-3 text-[0.9375rem] font-medium text-ink"
+              @change="setExamDate($event.target.value)"
+            />
+          </div>
+          <p class="shrink-0 text-right text-[0.875rem]">
+            <span v-if="daysLeft === null" class="text-ink-2">No date set</span>
+            <span v-else-if="daysLeft > 0" class="font-semibold tabular-nums">
+              {{ daysLeft }} {{ daysLeft === 1 ? "day" : "days" }} to go
+            </span>
+            <span v-else-if="daysLeft === 0" class="font-semibold text-good">Exam is today!</span>
+            <span v-else class="text-ink-2 tabular-nums">{{ Math.abs(daysLeft) }} days ago</span>
+          </p>
+        </div>
+        <div class="px-4 py-3">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div class="min-w-0">
+              <p class="font-medium">Daily goal</p>
+              <select
+                :value="plan.dailyGoal"
+                aria-label="Daily question goal"
+                class="mt-1 min-h-11 rounded-xl bg-fill px-3 text-[0.9375rem] font-medium text-ink"
+                @change="setDailyGoal(Number($event.target.value))"
+              >
+                <option v-for="opt in goalOptions" :key="opt" :value="opt">{{ opt }} questions</option>
+              </select>
+            </div>
+            <p class="shrink-0 text-right">
+              <span class="block font-semibold tabular-nums">{{ doneToday }}/{{ plan.dailyGoal }}</span>
+              <span class="block text-[0.8125rem] text-ink-2">today</span>
+            </p>
+          </div>
+          <div
+            class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill"
+            role="progressbar"
+            :aria-valuemin="0"
+            :aria-valuemax="100"
+            :aria-valuenow="planPct"
+            aria-label="Daily goal progress"
+          >
+            <div
+              class="h-full rounded-full bg-accent transition-[width] duration-500"
+              :style="{ width: `${planPct}%` }"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      </div>
+      <p class="section-note">
+        Set your exam date and a daily question goal. Progress counts every question you answer today.
+      </p>
+    </section>
 
     <section class="mt-9">
       <h2 class="section-label">Progress by domain</h2>
