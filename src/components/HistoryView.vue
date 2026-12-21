@@ -138,11 +138,19 @@ function clearAll() {
                 <p class="text-[0.8125rem] leading-snug text-ink-2">{{ topic.pct }}%</p>
               </div>
             </div>
-            <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-fill">
+            <div
+              class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-fill"
+              role="progressbar"
+              :aria-valuemin="0"
+              :aria-valuemax="100"
+              :aria-valuenow="barWidth(topic.pct)"
+              :aria-label="`${topic.topicTitle} accuracy`"
+            >
               <div
                 class="h-full rounded-full transition-[width] duration-500"
                 :class="barClass(topic.pct)"
                 :style="{ width: `${barWidth(topic.pct)}%` }"
+                aria-hidden="true"
               />
             </div>
           </button>

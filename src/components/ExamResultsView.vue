@@ -154,10 +154,18 @@ function retryMissed() {
                 {{ domain.correct }}/{{ domain.total }}
               </p>
             </div>
-            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
+            <div
+              class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill"
+              role="progressbar"
+              :aria-valuemin="0"
+              :aria-valuemax="100"
+              :aria-valuenow="domainPct(domain)"
+              :aria-label="`${domain.title} score`"
+            >
               <div
                 class="h-full rounded-full bg-accent transition-[width] duration-500"
                 :style="{ width: `${domainPct(domain)}%` }"
+                aria-hidden="true"
               />
             </div>
             <div class="mt-1.5 flex items-baseline justify-between gap-3 text-[0.8125rem] tabular-nums">

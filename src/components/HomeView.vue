@@ -172,8 +172,19 @@ const domains = computed(() =>
             </p>
             <p class="shrink-0 text-[0.875rem] text-ink-2 tabular-nums">{{ domain.done }}/{{ domain.total }}</p>
           </div>
-          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
-            <div class="h-full rounded-full bg-accent transition-[width] duration-500" :style="{ width: `${domain.pct}%` }" />
+          <div
+            class="mt-2 h-1.5 overflow-hidden rounded-full bg-fill"
+            role="progressbar"
+            :aria-valuemin="0"
+            :aria-valuemax="100"
+            :aria-valuenow="Math.round(domain.pct)"
+            :aria-label="`${domain.title} progress`"
+          >
+            <div
+              class="h-full rounded-full bg-accent transition-[width] duration-500"
+              :style="{ width: `${domain.pct}%` }"
+              aria-hidden="true"
+            />
           </div>
           <p class="mt-1.5 text-[0.8125rem] text-ink-2">{{ domain.weight }}% of the exam</p>
         </div>

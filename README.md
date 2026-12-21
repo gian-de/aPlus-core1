@@ -203,6 +203,7 @@ Everything is stored in the browser's `localStorage` under keys prefixed `aplus-
 - **Combos** — `useDrill` tracks consecutive correct answers (`combo`) and the round's best run (`bestCombo`, included in the round summary). DrillView shows `🔥 N in a row` from 2 upward; a wrong or skipped answer resets it.
 - **Confetti** — `src/components/ConfettiBurst.vue` drops a lightweight burst of CSS confetti (no dependencies) at a 5-in-a-row milestone, on a perfect round in the summary, and on a passed mock exam. It renders nothing when `prefers-reduced-motion: reduce` is set.
 - **Streak rules** — `dayKey`, `daysBetween`, `nextStreak`, and `activeStreak` in `src/game/streak.js` are pure and covered by `test/streak.test.js` (same-day idempotence, consecutive days, gaps, DST-safe day math, malformed storage, best-run retention).
+- **Accessibility** — every interactive control gets a visible 3px accent `:focus-visible` ring (light/dark aware) from the global rule in `src/style.css`; domain progress bars on Home and exam results, and weak-spot bars in Progress & history, expose `role="progressbar"` with `aria-valuemin/max/now` and descriptive labels. Decorative inner bars and icons stay `aria-hidden="true"`.
 
 Storage failures (for example private browsing) are caught and ignored; the current visit still works.
 
