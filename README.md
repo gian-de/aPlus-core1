@@ -1,6 +1,6 @@
 # A+ Core 1 Drill
 
-A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 547 cards across 66 topics, then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson.
+A study app for **CompTIA A+ Core 1 (220-1201)**. It turns the exam objectives into 665 cards across 90 topics (547 original cards plus 118 gap-fill cards added from the Follow Along Notes audit), then drills them with multiple-choice and true/false questions while tracking the cards you have marked as known. A **mock exam mode** builds a domain-weighted exam (30, 60, or 90 questions, optional timer) from every card, locks answers until the end, and reports an unofficial 100–900 scaled score estimate with a per-domain breakdown and missed-question review. **Follow Along Notes** turns Professor Messer's free 220-1201 video lessons into swipeable note decks summarized from the video transcripts: scroll down for the next lesson, swipe left/right inside a lesson, or jump straight to any lesson.
 
 Built with Vue 3, Vite, Tailwind CSS 4, motion-v, and vite-plugin-pwa. It installs as an offline-capable PWA and deploys as a static site on Vercel.
 
@@ -32,7 +32,9 @@ src/
     why.js             longer "why" explanation for every card, keyed by card id
     guide.js           study-guide tables and abbreviation list
     followAlong/       Follow Along Notes decks, one file per lesson group + index.js
-    index.js           exam metadata + ordered domains
+    gapTopics.js       extra "Extra details: …" topics added from the notes gap audit
+    why-gaps.js        explanations for those gap-fill cards, keyed by card id
+    index.js           exam metadata + ordered domains (appends gapTopics to their objectives)
   game/                logic (no DOM, testable under node --test)
     catalog.js         validates and builds the data into domains/topics/cards lookups
     questions.js       multiple-choice generator (define, name, field, reverse, hard variants)
@@ -48,7 +50,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -156,6 +158,15 @@ Every card id (`<topicId>/<card id or slug of term>`) needs a longer explanation
 - `test/followAlong.test.js` checks lesson order, metadata, card counts (3–15 per lesson), title uniqueness, bullet counts/lengths, and that every lesson is populated with real notes.
 
 Attribution: notes are summarized from Professor Messer's free A+ 220-1201 training course. This project is not affiliated with CompTIA or Professor Messer.
+
+### Gap-fill cards
+
+After the notes were written, each lesson was audited against the existing cards to find exam-relevant facts the original 547 cards did not cover. That audit produced **118 new flashcards in 24 `Extra details: …` topics** (118 new explanations in `src/data/why-gaps.js`).
+
+- `src/data/gapTopics.js` holds the new topics as `{ objectiveId, topic }` entries. `src/data/index.js` appends each topic to its objective at load time; the original domain files and every original card are untouched.
+- `src/game/catalog.js` merges `why-gaps.js` with `why.js` for explanation lookups.
+- `test/gapFill.test.js` locks in the split: 547 original cards / 66 original topics remain unchanged, and 118 gap cards / 24 gap topics are added on top (665 cards / 90 topics total).
+- New gap cards are ordinary cards: they appear in drills, mock exams, troubled cards, and study counts automatically.
 
 ## Progress storage
 
