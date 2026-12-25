@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import AppBar from "./AppBar.vue"
 import NoteCard from "./NoteCard.vue"
+import OptionBreakdown from "./OptionBreakdown.vue"
 import { catalog } from "../game/catalog.js"
 import { answerLabels } from "../game/review.js"
 
@@ -96,6 +97,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
             Correct answer: {{ answers.join(", ") }}
           </p>
         </div>
+        <OptionBreakdown
+          v-if="current.entry.kind !== 'tf' && current.entry.options?.length"
+          :options="current.entry.options"
+          :picked="current.entry.pickedIds ?? []"
+        />
       </section>
 
       <section class="mt-3 rounded-2xl bg-card p-4">

@@ -57,7 +57,7 @@ src/
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
                        FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme, optionNotes
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme, optionNotes, walkthrough
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -186,7 +186,7 @@ Every multiple-choice question option (easy and hard) is `{ id, label, correct, 
 - **reverse** (spec value → term): correct says `Matches <value>.`; a wrong term says `<term> uses <its value>.`
 - **None of the above**: `None of the other choices fit.` when correct, `The correct answer is listed among the choices.` when it is a wrong option.
 
-`field` and `reverse` questions also expose `fieldKey`. `OptionBreakdown.vue` renders the A/B/C… list with `Correct` and `Your pick` pills plus each explanation line. It appears in DrillView whenever a non-true/false answer is wrong or skipped (above the NoteCard explanation), and inside every non-TF missed question on the mock exam results screen. True/false questions keep their existing one-line explanation. `test/optionNotes.test.js` generates questions across all cards in easy and hard modes and checks every option's explanation for correctness and length; `test/questions.test.js` continues to validate option ids/labels/correctness.
+`field` and `reverse` questions also expose `fieldKey`. `OptionBreakdown.vue` renders the A/B/C… list with `Correct` and `Your pick` pills plus each explanation line. It appears in DrillView whenever a non-true/false answer is wrong or skipped (above the NoteCard explanation), inside every non-TF missed question on the mock exam results screen, and in the **Review misses** walkthrough on the summary screen. For the walkthrough, `useDrill`'s log entries store a snapshot of `options` and `pickedIds` at answer time (old logs without them simply omit the breakdown). True/false questions keep their existing one-line explanation. `test/optionNotes.test.js` generates questions across all cards in easy and hard modes and checks every option's explanation for correctness and length; `test/walkthrough.test.js` validates that wrong, skipped and correct answers log option snapshots (with explanations) and picked ids, and that later mutation of the source question cannot alter the snapshot. `test/questions.test.js` continues to validate option ids/labels/correctness.
 
 ## Progress storage
 
