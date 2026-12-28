@@ -7,16 +7,8 @@ const props = defineProps({
 
 const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 
-const COLORS = [
-  "#b3261e",
-  "#8f1d17",
-  "#7a2a20",
-  "#9a4a1f",
-  "#6f655d",
-  "#a99b90",
-  "#d98f83",
-  "#c2412d",
-]
+// Burgundy / wine confetti that still pops on the dark background.
+const COLORS = ["#d97086", "#b23a56", "#7e1f3b", "#f0a35c", "#f7edee", "#a5547e", "#e58fa0", "#c94a66"]
 
 function rand(min, max) {
   return min + Math.random() * (max - min)

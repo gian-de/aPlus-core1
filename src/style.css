@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
-  --bg: #f6f1ea;
-  --card: #fffdf8;
-  --card-2: #efe8df;
-  --fill: #ebe4da;
-  --ink: #251c18;
-  --ink-2: #574c45;
-  --ink-3: #6f655d;
-  --line: #e0d7cc;
-  --accent: #b3261e;
-  --on-accent: #fffaf5;
-  --indigo: #7a2a20;
-  --teal: #6b4a41;
-  --good: #1f7a3d;
-  --on-good: #fffaf5;
-  --bad: #b91c1c;
-  --on-bad: #fffaf5;
-  --warn: #9a4a1f;
-  --segment: #fffdf8;
-  --switch: #b3261e;
+  color-scheme: dark;
+  --bg: #0e080a;
+  --card: #1f1418;
+  --card-2: #291920;
+  --fill: #2f1c23;
+  --ink: #f7edee;
+  --ink-2: #d6c2c7;
+  --ink-3: #ab949b;
+  --line: #4a2d38;
+  --accent: #d97086;
+  --on-accent: #1f0a11;
+  --indigo: #a5547e;
+  --teal: #4a8a80;
+  --good: #58cc86;
+  --on-good: #06170d;
+  --bad: #ff7a7a;
+  --on-bad: #2a0808;
+  --warn: #f0a35c;
+  --on-warn: #2a1505;
+  --segment: #633047;
+  --switch: #b23a56;
 }
 
 @theme inline {
@@ -44,6 +45,7 @@
   --color-bad: var(--bad);
   --color-on-bad: var(--on-bad);
   --color-warn: var(--warn);
+  --color-on-warn: var(--on-warn);
   --color-segment: var(--segment);
   --color-switch: var(--switch);
 }

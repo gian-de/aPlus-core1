@@ -22,6 +22,7 @@ const REQUIRED = [
   "bad",
   "on-bad",
   "warn",
+  "on-warn",
   "segment",
   "switch",
 ]
@@ -54,18 +55,37 @@ function contrast(foreground, background) {
   return (high + 0.05) / (low + 0.05)
 }
 
+function rgb(hex) {
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+}
+
+function isBurgundy(hex) {
+  const [r, g, b] = rgb(hex)
+  return r > g + 40 && r > b + 40 && b > g
+}
+
 const TEXT_PAIRS = [
   ["ink", "bg"],
   ["ink", "card"],
+  ["ink", "card-2"],
+  ["ink", "fill"],
+  ["ink", "segment"],
   ["ink-2", "bg"],
   ["ink-2", "card"],
+  ["ink-2", "card-2"],
+  ["ink-2", "fill"],
   ["ink-3", "bg"],
   ["ink-3", "card"],
+  ["ink-3", "card-2"],
+  ["ink-3", "fill"],
   ["accent", "bg"],
   ["accent", "card"],
+  ["accent", "card-2"],
+  ["accent", "fill"],
   ["on-accent", "accent"],
   ["on-good", "good"],
   ["on-bad", "bad"],
+  ["on-warn", "warn"],
   ["good", "bg"],
   ["good", "card"],
   ["bad", "bg"],
@@ -84,15 +104,16 @@ const TILE_PAIRS = [
   ["bg", "teal"],
 ]
 
-test("light theme defines every required color token as a hex value", () => {
+test("dark theme defines every required color token as a hex value", () => {
   for (const token of REQUIRED) {
     assert.match(tokens[token] ?? "", /^#[0-9a-f]{6}$/, `missing or non-hex --${token}`)
   }
-  assert.match(css, /:root\s*\{[^}]*color-scheme:\s*light\s*;/, ":root should declare color-scheme: light")
+  assert.match(css, /:root\s*\{[^}]*color-scheme:\s*dark\s*;/, ":root should declare color-scheme: dark")
 })
 
-test("the app is light mode only (no dark token block)", () => {
-  assert.ok(!/prefers-color-scheme\s*:\s*dark/i.test(css), "style.css should not switch tokens for dark mode")
+test("the app is dark mode only (no light token block or prefers-color-scheme switch)", () => {
+  assert.ok(!/prefers-color-scheme/i.test(css), "style.css should not switch tokens by system color scheme")
+  assert.ok(!/color-scheme:\s*light/i.test(css), "style.css should not force a light color scheme")
 })
 
 test("theme meets WCAG AA text contrast (>= 4.5:1)", () => {
@@ -113,25 +134,74 @@ test("tile icons meet WCAG non-text contrast (>= 3:1)", () => {
   assert.deepEqual(failures, [], `tile contrast failures: ${failures.join(", ")}`)
 })
 
-test("the theme is red / off-white / gray with no leftover iOS blue tokens", () => {
-  for (const blue of ["#007aff", "#0a84ff", "#5856d6", "#30b0c7", "#40c8e0", "#5e5ce6"]) {
-    assert.ok(!css.toLowerCase().includes(blue), `style.css still references ${blue}`)
+test("surfaces are dark, text is light, and the accent is burgundy", () => {
+  for (const surface of ["bg", "card", "card-2", "fill", "segment", "line"]) {
+    assert.ok(luminance(tokens[surface]) < 0.06, `${surface} ${tokens[surface]} should be a dark surface`)
   }
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(tokens.accent.slice(i, i + 2), 16))
-  assert.ok(r > g + 60 && r > b + 60, `accent ${tokens.accent} should be a red`)
+  assert.ok(luminance(tokens.ink) > 0.75, `ink ${tokens.ink} should be a light color`)
+  assert.ok(luminance(tokens.bg) < luminance(tokens.card), "cards should sit slightly above the background")
+  assert.ok(
+    isBurgundy(tokens.accent),
+    `accent ${tokens.accent} should be a burgundy / wine tone (red with a little blue)`,
+  )
+  assert.ok(isBurgundy(tokens.switch), `switch ${tokens.switch} should be a deep burgundy`)
 })
 
-test("browser chrome is light-only and matches the app palette", () => {
+test("no leftover light-theme or iOS blue tokens remain", () => {
+  for (const old of [
+    "#f6f1ea",
+    "#fffdf8",
+    "#efe8df",
+    "#ebe4da",
+    "#e0d7cc",
+    "#b3261e",
+    "#7a2a20",
+    "#007aff",
+    "#0a84ff",
+    "#5856d6",
+    "#30b0c7",
+    "#40c8e0",
+    "#5e5ce6",
+  ]) {
+    assert.ok(!css.toLowerCase().includes(old), `style.css still references ${old}`)
+  }
+  const [r, g, b] = rgb(tokens.accent)
+  assert.ok(r > g + 40 && r > b + 40 && b > g, `accent ${tokens.accent} should be a burgundy red`)
+})
+
+test("browser chrome, manifest, icon and confetti match the dark burgundy palette", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8")
   const manifest = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8")
   const icon = readFileSync(new URL("../public/icon.svg", import.meta.url), "utf8")
+  const confetti = readFileSync(new URL("../src/components/ConfettiBurst.vue", import.meta.url), "utf8")
   const themeColor = html.match(/<meta\s+name="theme-color"\s+content="([^"]+)"/)
   assert.ok(themeColor, "index.html should have a theme-color meta")
   assert.equal(themeColor[1].toLowerCase(), tokens.bg, "theme-color should equal --bg")
-  assert.ok(!/prefers-color-scheme/i.test(html), "index.html should not declare dark-mode color-scheme variants")
-  assert.match(html, /<meta\s+name="color-scheme"\s+content="light"\s*\/>/, "index.html color-scheme should be light only")
+  assert.ok(
+    !/prefers-color-scheme/i.test(html),
+    "index.html should not declare dark-mode color-scheme variants",
+  )
+  assert.match(
+    html,
+    /<meta\s+name="color-scheme"\s+content="dark"\s*\/>/,
+    "index.html color-scheme should be dark only",
+  )
+  assert.match(
+    html,
+    /apple-mobile-web-app-status-bar-style"\s+content="black"/,
+    "iOS status bar should be dark",
+  )
   assert.ok(manifest.includes(`theme_color: "${tokens.bg}"`), "manifest theme_color should equal --bg")
-  assert.ok(manifest.includes(`background_color: "${tokens.bg}"`), "manifest background_color should equal --bg")
-  assert.ok(!/0a84ff|5856d6|30b0c7/i.test(icon), "icon.svg still uses the old blue gradient")
-  assert.ok(!/007aff|0a84ff|5856d6|30b0c7/i.test(html), "index.html still references old blue colors")
+  assert.ok(
+    manifest.includes(`background_color: "${tokens.bg}"`),
+    "manifest background_color should equal --bg",
+  )
+  assert.ok(icon.includes("#a31d3f") && icon.includes("#5e0d22"), "icon.svg should use the burgundy gradient")
+  assert.ok(!/b3261e|7a2a20|0a84ff|5856d6|30b0c7/i.test(icon), "icon.svg still uses old red/blue colors")
+  assert.ok(
+    !/007aff|0a84ff|5856d6|30b0c7|f6f1ea/i.test(html),
+    "index.html still references old light/blue colors",
+  )
+  assert.ok(!/b3261e|8f1d17|7a2a20|9a4a1f/i.test(confetti), "ConfettiBurst should use the burgundy palette")
+  assert.ok(confetti.includes(tokens.accent), "ConfettiBurst should include the accent color")
 })

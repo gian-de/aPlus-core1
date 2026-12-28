@@ -164,7 +164,7 @@ function drillTopic(topicId) {
   <div class="min-h-dvh">
     <div
       v-if="!online"
-      class="sticky top-0 z-30 bg-warn px-page pt-safe pb-1.5 text-center text-[0.8125rem] font-semibold text-white"
+      class="sticky top-0 z-30 bg-warn px-page pt-safe pb-1.5 text-center text-[0.8125rem] font-semibold text-on-warn"
     >
       Offline. You're using the saved copy.
     </div>
