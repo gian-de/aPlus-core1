@@ -6,6 +6,7 @@ import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
 import OptionBreakdown from "./OptionBreakdown.vue"
 import { catalog } from "../game/catalog.js"
+import { useKnown } from "../game/known.js"
 import { useDrill } from "../game/useDrill.js"
 import { NONE_ID } from "../game/questions.js"
 
@@ -46,8 +47,11 @@ const {
   onResult: (cardId, outcome) => emit("result", cardId, outcome),
 })
 
+const { known } = useKnown()
+
 const missed = computed(() => score.value.wrong + score.value.skipped)
 const correct = computed(() => result.value?.outcome === "correct")
+const justMastered = computed(() => correct.value && known.value.has(question.value.cardId))
 
 const binary = computed(() => props.mode === "tf")
 const title = computed(() => `${props.difficulty === "hard" ? "Hard" : "Easy"} · ${binary.value ? "True or false" : "Multiple choice"}`)
@@ -183,23 +187,31 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
         {{ question.prompt }}
       </h2>
 
-      <p
-        v-if="correct"
-        class="correct-pop mt-3 inline-flex items-center gap-1.5 rounded-full bg-good px-3 py-1 text-[0.9375rem] font-semibold text-on-good"
-        role="status"
-      >
-        <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
-          <path
-            d="m3.2 8.3 3.1 3.1 6.5-7"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        </svg>
-        Correct
-      </p>
+      <div v-if="correct" class="mt-3 flex flex-wrap items-center gap-2">
+        <p
+          class="correct-pop inline-flex items-center gap-1.5 rounded-full bg-good px-3 py-1 text-[0.9375rem] font-semibold text-on-good"
+          role="status"
+        >
+          <svg viewBox="0 0 16 16" class="size-4" aria-hidden="true">
+            <path
+              d="m3.2 8.3 3.1 3.1 6.5-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Correct
+        </p>
+        <p
+          v-if="justMastered"
+          class="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1 text-[0.9375rem] font-semibold text-accent"
+          role="status"
+        >
+          Added to Known
+        </p>
+      </div>
 
       <div
         :key="question.id"

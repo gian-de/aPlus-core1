@@ -16,6 +16,7 @@ const DEFAULTS = {
     easy: { topics: "all", count: "endless" },
     hard: { topics: "all", count: "endless" },
   },
+  mastery: { threshold: 4 },
 }
 
 function normalizeTopics(value) {
@@ -62,6 +63,9 @@ function normalize(raw) {
   next.lastLevel = {
     mc: LEVELS.includes(raw?.lastLevel?.mc) ? raw.lastLevel.mc : "easy",
     tf: LEVELS.includes(raw?.lastLevel?.tf) ? raw.lastLevel.tf : "easy",
+  }
+  next.mastery = {
+    threshold: [2, 3, 4].includes(raw?.mastery?.threshold) ? raw.mastery.threshold : 4,
   }
   return next
 }

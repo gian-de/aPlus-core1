@@ -4,6 +4,7 @@ import { useMediaQuery } from "@vueuse/core"
 import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
 import { useKnown } from "./game/known.js"
+import { useMastery } from "./game/mastery.js"
 import { useTrouble } from "./game/trouble.js"
 import { useSrs } from "./game/srs.js"
 import { useStreak } from "./game/streak.js"
@@ -32,6 +33,7 @@ const round = shallowRef(null)
 const summary = shallowRef(null)
 const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
+const { record: recordMastery } = useMastery()
 const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
 const { record: recordSrs } = useSrs()
 const { recordToday } = useStreak()
@@ -71,12 +73,17 @@ function markKnown(cardId) {
 function handleResult(cardId, outcome) {
   recordResult(cardId, outcome)
   recordSrs(cardId, outcome)
+  if (round.value?.mode === "mc") {
+    const mastered = recordMastery(cardId, outcome, settings.value.mastery?.threshold ?? 4)
+    if (mastered) markKnown(cardId)
+  }
 }
 
-function startRound({ difficulty, drafts }) {
+function startRound({ difficulty, drafts, mastery }) {
   settings.value = saveSettings({
     ...settings.value,
     [mode.value]: drafts,
+    mastery: { threshold: mastery ?? settings.value.mastery?.threshold ?? 4 },
     lastLevel: { ...settings.value.lastLevel, [mode.value]: difficulty },
   })
   play(difficulty)

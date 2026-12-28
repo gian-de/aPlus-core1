@@ -6,6 +6,7 @@ import SwitchToggle from "./SwitchToggle.vue"
 import TopicTree from "./TopicTree.vue"
 import { catalog } from "../game/catalog.js"
 import { useKnown } from "../game/known.js"
+import { MASTERY_OPTIONS, useMastery } from "../game/mastery.js"
 import { playableCards } from "../game/round.js"
 import { QUESTION_MAX, STYLES, STYLE_IDS } from "../game/questions.js"
 import { CHOICE_OPTIONS, COUNT_PRESETS, normalizeCount } from "../game/settings.js"
@@ -16,7 +17,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(["back", "start", "known"])
-const { known } = useKnown()
+const { known, clear } = useKnown()
+const { reset: resetMastery } = useMastery()
 
 const TITLES = { mc: "Multiple choice", tf: "True or false" }
 const NOTES = {
@@ -32,6 +34,7 @@ const NOTES = {
 
 const draft = reactive(JSON.parse(JSON.stringify(props.settings[props.mode])))
 const level = ref(props.settings.lastLevel[props.mode])
+const mastery = ref(props.settings.mastery?.threshold ?? 4)
 const config = computed(() => draft[level.value])
 const styles = computed(() => config.value.styles ?? STYLE_IDS)
 const isMc = computed(() => props.mode === "mc")
@@ -47,6 +50,10 @@ const countOptions = [
 ]
 
 const choiceOptions = CHOICE_OPTIONS.map((count) => ({ id: count, label: String(count) }))
+
+const masteryOptions = MASTERY_OPTIONS.map((n) => ({ id: n, label: String(n) }))
+
+const knownCount = computed(() => catalog.cards.filter((card) => known.value.has(card.id)).length)
 
 const playable = computed(() =>
   playableCards(catalog, {
@@ -123,9 +130,18 @@ function typeCount(event) {
   event.target.value = String(config.value.count)
 }
 
+function restoreKnown() {
+  if (!knownCount.value) return
+  const cards = knownCount.value === 1 ? "1 known card" : `all ${knownCount.value} known cards`
+  if (window.confirm(`Put ${cards} back into rounds and reset mastery counts?`)) {
+    clear()
+    resetMastery()
+  }
+}
+
 function start() {
   if (!inPlay.value) return
-  emit("start", { difficulty: level.value, drafts: JSON.parse(JSON.stringify(draft)) })
+  emit("start", { difficulty: level.value, drafts: JSON.parse(JSON.stringify(draft)), mastery: mastery.value })
 }
 </script>
 
@@ -230,6 +246,28 @@ function start() {
           @update:model-value="config.choices = $event"
         />
         <p class="section-note">Fewer is easier. Small topics may show fewer.</p>
+      </section>
+
+      <section v-if="isMc" class="mt-7">
+        <h2 class="section-label">Known mastery</h2>
+        <SegmentedControl v-model="mastery" :options="masteryOptions" label="Correct in a row to mark known" />
+        <p class="section-note">
+          Answer a card this many times correctly in a row and it is added to Known automatically. A wrong or skipped
+          answer resets its count.
+        </p>
+        <button
+          type="button"
+          class="grouped mt-3 flex min-h-12 w-full items-center gap-3 px-4 py-3 text-left active:bg-fill disabled:opacity-50 disabled:active:bg-transparent"
+          :disabled="!knownCount"
+          @click="restoreKnown"
+        >
+          <span class="grow font-medium">Restore all known cards</span>
+          <span class="text-ink-2 tabular-nums">{{ knownCount }}</span>
+          <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
+            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <p class="section-note">Puts every known card back into rounds and resets mastery counts.</p>
       </section>
     </main>
 
