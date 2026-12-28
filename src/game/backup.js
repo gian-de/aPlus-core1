@@ -8,6 +8,7 @@ export const EXPORT_KEYS = [
   "aplus-core1-history",
   "aplus-core1-srs",
   "aplus-core1-plan",
+  "aplus-core1-mastery",
 ]
 
 const EXPECTED_TYPES = {
@@ -18,6 +19,7 @@ const EXPECTED_TYPES = {
   "aplus-core1-history": "array",
   "aplus-core1-srs": "object",
   "aplus-core1-plan": "object",
+  "aplus-core1-mastery": "object",
 }
 
 const ERRORS = {

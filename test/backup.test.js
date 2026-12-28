@@ -42,6 +42,7 @@ const SAMPLE = {
   ],
   "aplus-core1-srs": { "card-1": { box: 1, due: "2026-12-21" } },
   "aplus-core1-plan": { examDate: "2027-01-15", dailyGoal: 20 },
+  "aplus-core1-mastery": { "card-1": 2, "card-2": 1 },
 }
 
 function fakeStorage(initial = {}) {
@@ -103,6 +104,7 @@ test("backup constants describe the saved format", () => {
     "aplus-core1-history",
     "aplus-core1-srs",
     "aplus-core1-plan",
+    "aplus-core1-mastery",
   ])
 })
 
@@ -127,6 +129,7 @@ test("exportData skips missing, corrupt, null, and non-string entries", () => {
     "aplus-core1-streak": "",
     "aplus-core1-history": JSON.stringify([{ id: "h1", correct: 3 }]),
     "aplus-core1-srs": "   ",
+    "aplus-core1-mastery": "{corrupt json",
     "unrelated-key": JSON.stringify({ theme: "dark" }),
   })
   const odd = {
@@ -251,6 +254,7 @@ test("parseBackup rejects the wrong type for every recognized key", () => {
     "aplus-core1-history": [{}, "entry", 5, null],
     "aplus-core1-srs": [[], "box", 5, null],
     "aplus-core1-plan": [[], "2027-01-01", 5, null],
+    "aplus-core1-mastery": [[], "card-1", 5, null],
   }
   for (const key of EXPORT_KEYS) {
     const part = key.replace("aplus-core1-", "")
@@ -321,6 +325,7 @@ test("importData restores present keys, removes absent ones, and leaves unrelate
     "aplus-core1-streak",
     "aplus-core1-history",
     "aplus-core1-srs",
+    "aplus-core1-mastery",
   ]) {
     assert.equal(storage.getItem(key), null, key)
   }
@@ -355,6 +360,40 @@ test("importData accepts a JSON string as well as a parsed object", () => {
   const objectResult = importData(validBackup(SAMPLE), fromObject)
   assert.deepEqual(objectResult, { ok: true, imported: EXPORT_KEYS })
   assert.deepEqual(fromObject.snapshot(), seeded(SAMPLE))
+})
+
+test("mastery progress is exported, validated, and restored with backups", () => {
+  const source = fakeStorage({ "aplus-core1-mastery": JSON.stringify({ "card-1": 3, "card-2": 1 }) })
+  const backup = exportData(source)
+  assert.deepEqual(backup.data, { "aplus-core1-mastery": { "card-1": 3, "card-2": 1 } })
+
+  const checked = parseBackup(JSON.stringify(backup))
+  assert.equal(checked.ok, true)
+  assert.deepEqual(checked.backup.data["aplus-core1-mastery"], { "card-1": 3, "card-2": 1 })
+
+  const target = fakeStorage({ "aplus-core1-mastery": JSON.stringify({ stale: 2 }) })
+  assert.deepEqual(importData(checked.backup, target), { ok: true, imported: ["aplus-core1-mastery"] })
+  assert.deepEqual(JSON.parse(target.getItem("aplus-core1-mastery")), { "card-1": 3, "card-2": 1 })
+
+  // Older backups without mastery still import and clear stale mastery progress.
+  const legacy = fakeStorage({
+    "aplus-core1-mastery": JSON.stringify({ stale: 2 }),
+    "aplus-core1-known": JSON.stringify(["old"]),
+  })
+  assert.deepEqual(importData(validBackup({ "aplus-core1-known": ["card-9"] }), legacy), {
+    ok: true,
+    imported: ["aplus-core1-known"],
+  })
+  assert.equal(legacy.getItem("aplus-core1-mastery"), null)
+
+  // Invalid mastery shapes are rejected without touching storage.
+  const guarded = fakeStorage({ "aplus-core1-mastery": JSON.stringify({ keep: 1 }) })
+  const before = guarded.snapshot()
+  assert.deepEqual(importData(validBackup({ "aplus-core1-mastery": ["card-1"] }), guarded), {
+    ok: false,
+    error: "The backup has invalid mastery data.",
+  })
+  assert.deepEqual(guarded.snapshot(), before)
 })
 
 test("importData with empty data clears only the backup keys", () => {
