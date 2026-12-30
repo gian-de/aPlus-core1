@@ -1,9 +1,13 @@
 <script setup>
 import { computed, reactive, ref } from "vue"
 import AppBar from "./AppBar.vue"
+import CheckCircle from "./CheckCircle.vue"
 import SegmentedControl from "./SegmentedControl.vue"
 import SwitchToggle from "./SwitchToggle.vue"
 import TopicTree from "./TopicTree.vue"
+import { abbrBank } from "../game/abbrBank.js"
+import { ABBR_STYLES, ABBR_STYLE_IDS, abbrPlayableCards } from "../game/abbrQuestions.js"
+import { useAbbrKnown, useAbbrMastery } from "../game/abbrStores.js"
 import { catalog } from "../game/catalog.js"
 import { useKnown } from "../game/known.js"
 import { MASTERY_OPTIONS, useMastery } from "../game/mastery.js"
@@ -17,10 +21,12 @@ const props = defineProps({
 })
 
 const emit = defineEmits(["back", "start", "known"])
-const { known, clear } = useKnown()
-const { reset: resetMastery } = useMastery()
+const { known: mainKnown, clear: clearMain } = useKnown()
+const { reset: resetMainMastery } = useMastery()
+const { known: abbrKnown, clear: clearAbbr } = useAbbrKnown()
+const { reset: resetAbbrMastery } = useAbbrMastery()
 
-const TITLES = { mc: "Multiple choice", tf: "True or false" }
+const TITLES = { mc: "Multiple choice", tf: "True or false", abbr: "Abbreviations" }
 const NOTES = {
   mc: {
     easy: "Aim at exact topics and question styles. Always one right answer.",
@@ -30,14 +36,24 @@ const NOTES = {
     easy: "Straight true-or-false statements from the topics you pick.",
     hard: "Look-alike swaps like LDAP vs LDAPS, Cat 6 vs Cat 6a, RAID 5 vs RAID 6.",
   },
+  abbr: {
+    easy: "Acronyms, port numbers, Wi-Fi bands, PoE watts and cable speeds. Always one right answer.",
+    hard: "Look-alike acronyms, closer numbers, and “none of the above” answers.",
+  },
 }
 
 const draft = reactive(JSON.parse(JSON.stringify(props.settings[props.mode])))
 const level = ref(props.settings.lastLevel[props.mode])
 const mastery = ref(props.settings.mastery?.threshold ?? 4)
 const config = computed(() => draft[level.value])
-const styles = computed(() => config.value.styles ?? STYLE_IDS)
 const isMc = computed(() => props.mode === "mc")
+const isAbbr = computed(() => props.mode === "abbr")
+const hasStyles = computed(() => isMc.value || isAbbr.value)
+const styleList = computed(() => (isAbbr.value ? ABBR_STYLES : STYLES))
+const styleIds = computed(() => (isAbbr.value ? ABBR_STYLE_IDS : STYLE_IDS))
+const styles = computed(() => config.value.styles ?? styleIds.value)
+const activeKnown = computed(() => (isAbbr.value ? abbrKnown.value : mainKnown.value))
+const topicList = computed(() => (isAbbr.value ? (abbrBank?.topics ?? []) : catalog.topics))
 
 const levelOptions = [
   { id: "easy", label: "Easy" },
@@ -53,38 +69,48 @@ const choiceOptions = CHOICE_OPTIONS.map((count) => ({ id: count, label: String(
 
 const masteryOptions = MASTERY_OPTIONS.map((n) => ({ id: n, label: String(n) }))
 
-const knownCount = computed(() => catalog.cards.filter((card) => known.value.has(card.id)).length)
+const knownCount = computed(
+  () =>
+    (isAbbr.value ? (abbrBank?.cards ?? []) : catalog.cards).filter((card) => activeKnown.value.has(card.id))
+      .length,
+)
 
-const playable = computed(() =>
-  playableCards(catalog, {
+const playable = computed(() => {
+  if (isAbbr.value) {
+    return abbrPlayableCards({ difficulty: level.value, styles: styles.value, topics: "all" })
+  }
+  return playableCards(catalog, {
     mode: props.mode,
     difficulty: level.value,
     styles: styles.value,
     topics: "all",
-  }),
-)
+  })
+})
 
 const counts = computed(() => {
-  const map = new Map(catalog.topics.map((topic) => [topic.id, { left: 0, total: 0 }]))
+  const map = new Map(topicList.value.map((topic) => [topic.id, { left: 0, total: 0 }]))
   for (const card of playable.value) {
     const count = map.get(card.topicId)
+    if (!count) continue
     count.total += 1
-    if (!known.value.has(card.id)) count.left += 1
+    if (!activeKnown.value.has(card.id)) count.left += 1
   }
   return map
 })
 
 const playableTopicIds = computed(() =>
-  catalog.topics.filter((topic) => counts.value.get(topic.id).total > 0).map((topic) => topic.id),
+  topicList.value.filter((topic) => counts.value.get(topic.id).total > 0).map((topic) => topic.id),
 )
 
 const selected = computed(() =>
   config.value.topics === "all" ? new Set(playableTopicIds.value) : new Set(config.value.topics),
 )
 
-const selectedTopicCount = computed(() => playableTopicIds.value.filter((id) => selected.value.has(id)).length)
+const selectedTopicCount = computed(
+  () => playableTopicIds.value.filter((id) => selected.value.has(id)).length,
+)
 const inScope = computed(() => playable.value.filter((card) => selected.value.has(card.topicId)))
-const inPlay = computed(() => inScope.value.filter((card) => !known.value.has(card.id)).length)
+const inPlay = computed(() => inScope.value.filter((card) => !activeKnown.value.has(card.id)).length)
 const hiddenKnown = computed(() => inScope.value.length - inPlay.value)
 
 function setTopics(ids, on) {
@@ -107,7 +133,7 @@ function clearAll() {
 function setStyle(id, on) {
   const next = on ? [...new Set([...styles.value, id])] : styles.value.filter((item) => item !== id)
   if (!next.length) return
-  config.value.styles = STYLE_IDS.filter((item) => next.includes(item))
+  config.value.styles = styleIds.value.filter((item) => next.includes(item))
 }
 
 const countMode = computed(() => {
@@ -133,15 +159,25 @@ function typeCount(event) {
 function restoreKnown() {
   if (!knownCount.value) return
   const cards = knownCount.value === 1 ? "1 known card" : `all ${knownCount.value} known cards`
-  if (window.confirm(`Put ${cards} back into rounds and reset mastery counts?`)) {
-    clear()
-    resetMastery()
+  const quiz = isAbbr.value ? "the quiz" : "rounds"
+  if (window.confirm(`Put ${cards} back into ${quiz} and reset mastery counts?`)) {
+    if (isAbbr.value) {
+      clearAbbr()
+      resetAbbrMastery()
+    } else {
+      clearMain()
+      resetMainMastery()
+    }
   }
 }
 
 function start() {
   if (!inPlay.value) return
-  emit("start", { difficulty: level.value, drafts: JSON.parse(JSON.stringify(draft)), mastery: mastery.value })
+  emit("start", {
+    difficulty: level.value,
+    drafts: JSON.parse(JSON.stringify(draft)),
+    mastery: mastery.value,
+  })
 }
 </script>
 
@@ -156,14 +192,34 @@ function start() {
       <section class="mt-7">
         <div class="flex items-end justify-between gap-3 px-4 pb-1.5">
           <h2 class="text-[0.8125rem] tracking-[0.02em] text-ink-2 uppercase">
-            {{ level === "easy" ? "Topics" : "Objectives" }}
+            {{ isAbbr ? "Sections" : level === "easy" ? "Topics" : "Objectives" }}
           </h2>
           <div class="flex gap-4 text-[0.9375rem]">
             <button type="button" class="text-accent active:opacity-50" @click="selectAll">All</button>
             <button type="button" class="text-accent active:opacity-50" @click="clearAll">None</button>
           </div>
         </div>
+        <div v-if="isAbbr" class="grouped divide-y divide-line">
+          <button
+            v-for="topic in abbrBank.topics"
+            :key="topic.id"
+            type="button"
+            class="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-fill"
+            :aria-pressed="selected.has(topic.id)"
+            @click="setTopics([topic.id], !selected.has(topic.id))"
+          >
+            <CheckCircle :state="selected.has(topic.id) ? 'on' : 'off'" />
+            <span class="min-w-0 grow">
+              <span class="block font-medium leading-snug">{{ topic.title }}</span>
+              <span class="block text-[0.8125rem] leading-snug text-ink-2">{{ topic.blurb }}</span>
+            </span>
+            <span class="shrink-0 text-[0.875rem] text-ink-2 tabular-nums">
+              {{ counts.get(topic.id)?.total ? counts.get(topic.id).left : "—" }}
+            </span>
+          </button>
+        </div>
         <TopicTree
+          v-else
           :domains="catalog.domains"
           :depth="level === 'easy' ? 'topic' : 'objective'"
           :selected="selected"
@@ -171,15 +227,19 @@ function start() {
           @set="setTopics"
         />
         <p class="section-note">
-          {{ selectedTopicCount }} of {{ playableTopicIds.length }} topics.
+          {{ selectedTopicCount }} of {{ playableTopicIds.length }} {{ isAbbr ? "sections" : "topics" }}.
           Numbers show cards you haven't marked known.
         </p>
       </section>
 
-      <section v-if="isMc && level === 'easy'" class="mt-7">
+      <section v-if="hasStyles && level === 'easy'" class="mt-7">
         <h2 class="section-label">Question styles</h2>
         <div class="grouped divide-y divide-line">
-          <div v-for="style in STYLES" :key="style.id" class="flex min-h-14 items-center gap-3 px-4 py-2.5">
+          <div
+            v-for="style in styleList"
+            :key="style.id"
+            class="flex min-h-14 items-center gap-3 px-4 py-2.5"
+          >
             <div class="min-w-0 grow">
               <p class="font-medium leading-snug">{{ style.label }}</p>
               <p class="text-[0.8125rem] leading-snug text-ink-2">{{ style.hint }}</p>
@@ -237,7 +297,7 @@ function start() {
         </div>
       </section>
 
-      <section v-if="isMc" class="mt-7">
+      <section v-if="isMc || isAbbr" class="mt-7">
         <h2 class="section-label">Answer choices</h2>
         <SegmentedControl
           :model-value="config.choices"
@@ -248,12 +308,16 @@ function start() {
         <p class="section-note">Fewer is easier. Small topics may show fewer.</p>
       </section>
 
-      <section v-if="isMc" class="mt-7">
+      <section v-if="isMc || isAbbr" class="mt-7">
         <h2 class="section-label">Known mastery</h2>
-        <SegmentedControl v-model="mastery" :options="masteryOptions" label="Correct in a row to mark known" />
+        <SegmentedControl
+          v-model="mastery"
+          :options="masteryOptions"
+          label="Correct in a row to mark known"
+        />
         <p class="section-note">
-          Answer a card this many times correctly in a row and it is added to Known automatically. A wrong or skipped
-          answer resets its count.
+          Answer a card this many times correctly in a row and it is added to Known automatically. A wrong or
+          skipped answer resets its count.
         </p>
         <button
           type="button"
@@ -264,10 +328,23 @@ function start() {
           <span class="grow font-medium">Restore all known cards</span>
           <span class="text-ink-2 tabular-nums">{{ knownCount }}</span>
           <svg viewBox="0 0 8 14" class="h-3.5 w-auto text-ink-3" aria-hidden="true">
-            <path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="m1.5 1.5 5 5.5-5 5.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
         </button>
-        <p class="section-note">Puts every known card back into rounds and resets mastery counts.</p>
+        <p class="section-note">
+          {{
+            isAbbr
+              ? "Puts every known abbreviation card back into the quiz and resets mastery counts."
+              : "Puts every known card back into rounds and resets mastery counts."
+          }}
+        </p>
       </section>
     </main>
 
@@ -285,9 +362,10 @@ function start() {
           {{ inPlay }} {{ inPlay === 1 ? "card" : "cards" }} in play
           <template v-if="hiddenKnown">
             ·
-            <button type="button" class="text-accent active:opacity-50" @click="emit('known')">
+            <button v-if="!isAbbr" type="button" class="text-accent active:opacity-50" @click="emit('known')">
               {{ hiddenKnown }} known hidden
             </button>
+            <span v-else>{{ hiddenKnown }} known hidden</span>
           </template>
         </p>
       </div>

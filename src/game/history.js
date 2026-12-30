@@ -79,7 +79,7 @@ export function drillEntry(summary, round = {}, now = new Date()) {
     id: nextId(now),
     date: isoDate(now),
     kind: "drill",
-    mode: info.mode === "tf" ? "tf" : "mc",
+    mode: info.mode === "tf" ? "tf" : info.mode === "abbr" ? "abbr" : "mc",
     difficulty: info.difficulty === "hard" ? "hard" : "easy",
     correct,
     wrong,
@@ -125,7 +125,7 @@ export function normalizeEntry(entry) {
   const skipped = count(entry.skipped)
   const answered = amount(entry.answered) ?? correct + wrong + skipped
   const kind = entry.kind === "exam" ? "exam" : "drill"
-  const mode = kind === "exam" ? "exam" : entry.mode === "tf" ? "tf" : "mc"
+  const mode = kind === "exam" ? "exam" : entry.mode === "tf" ? "tf" : entry.mode === "abbr" ? "abbr" : "mc"
   const date = isoOrEmpty(entry.date)
   return {
     id: typeof entry.id === "string" && entry.id ? entry.id : nextId(date ? new Date(date) : new Date()),

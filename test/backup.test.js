@@ -43,6 +43,8 @@ const SAMPLE = {
   "aplus-core1-srs": { "card-1": { box: 1, due: "2026-12-21" } },
   "aplus-core1-plan": { examDate: "2027-01-15", dailyGoal: 20 },
   "aplus-core1-mastery": { "card-1": 2, "card-2": 1 },
+  "aplus-core1-abbr-known": ["abbr/ssh", "port/https"],
+  "aplus-core1-abbr-mastery": { "abbr/tcp": 2 },
 }
 
 function fakeStorage(initial = {}) {
@@ -105,6 +107,8 @@ test("backup constants describe the saved format", () => {
     "aplus-core1-srs",
     "aplus-core1-plan",
     "aplus-core1-mastery",
+    "aplus-core1-abbr-known",
+    "aplus-core1-abbr-mastery",
   ])
 })
 
@@ -255,6 +259,8 @@ test("parseBackup rejects the wrong type for every recognized key", () => {
     "aplus-core1-srs": [[], "box", 5, null],
     "aplus-core1-plan": [[], "2027-01-01", 5, null],
     "aplus-core1-mastery": [[], "card-1", 5, null],
+    "aplus-core1-abbr-known": [{}, "abbr/ssh", 5, null],
+    "aplus-core1-abbr-mastery": [[], "abbr/tcp", 5, null],
   }
   for (const key of EXPORT_KEYS) {
     const part = key.replace("aplus-core1-", "")
@@ -326,6 +332,8 @@ test("importData restores present keys, removes absent ones, and leaves unrelate
     "aplus-core1-history",
     "aplus-core1-srs",
     "aplus-core1-mastery",
+    "aplus-core1-abbr-known",
+    "aplus-core1-abbr-mastery",
   ]) {
     assert.equal(storage.getItem(key), null, key)
   }
@@ -392,6 +400,40 @@ test("mastery progress is exported, validated, and restored with backups", () =>
   assert.deepEqual(importData(validBackup({ "aplus-core1-mastery": ["card-1"] }), guarded), {
     ok: false,
     error: "The backup has invalid mastery data.",
+  })
+  assert.deepEqual(guarded.snapshot(), before)
+})
+
+test("abbreviation known cards and mastery progress round-trip in backups", () => {
+  const source = fakeStorage({
+    "aplus-core1-abbr-known": JSON.stringify(["abbr/ssh", "spec/wifi-802-11ac"]),
+    "aplus-core1-abbr-mastery": JSON.stringify({ "port/ssh": 3 }),
+  })
+  const backup = exportData(source)
+  assert.deepEqual(backup.data, {
+    "aplus-core1-abbr-known": ["abbr/ssh", "spec/wifi-802-11ac"],
+    "aplus-core1-abbr-mastery": { "port/ssh": 3 },
+  })
+
+  const target = fakeStorage({
+    "aplus-core1-abbr-known": JSON.stringify(["stale"]),
+    "aplus-core1-abbr-mastery": JSON.stringify({ stale: 1 }),
+  })
+  const result = importData(backup, target)
+  assert.deepEqual(result, { ok: true, imported: ["aplus-core1-abbr-known", "aplus-core1-abbr-mastery"] })
+  assert.deepEqual(JSON.parse(target.getItem("aplus-core1-abbr-known")), ["abbr/ssh", "spec/wifi-802-11ac"])
+  assert.deepEqual(JSON.parse(target.getItem("aplus-core1-abbr-mastery")), { "port/ssh": 3 })
+
+  const guarded = fakeStorage({ "aplus-core1-abbr-known": JSON.stringify(["keep"]) })
+  const before = guarded.snapshot()
+  assert.deepEqual(importData(validBackup({ "aplus-core1-abbr-known": { nope: true } }), guarded), {
+    ok: false,
+    error: "The backup has invalid abbr-known data.",
+  })
+  assert.deepEqual(guarded.snapshot(), before)
+  assert.deepEqual(importData(validBackup({ "aplus-core1-abbr-mastery": [] }), guarded), {
+    ok: false,
+    error: "The backup has invalid abbr-mastery data.",
   })
   assert.deepEqual(guarded.snapshot(), before)
 })

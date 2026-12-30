@@ -1,4 +1,5 @@
 import { QUESTION_MAX, STYLE_IDS } from "./questions.js"
+import { ABBR_STYLE_IDS } from "./abbrQuestions.js"
 
 const STORAGE_KEY = "aplus-core1-settings"
 
@@ -16,6 +17,10 @@ const DEFAULTS = {
     easy: { topics: "all", count: "endless" },
     hard: { topics: "all", count: "endless" },
   },
+  abbr: {
+    easy: { topics: "all", styles: [...ABBR_STYLE_IDS], count: 10, choices: 4 },
+    hard: { topics: "all", count: 10, choices: 4 },
+  },
   mastery: { threshold: 4 },
 }
 
@@ -24,10 +29,10 @@ function normalizeTopics(value) {
   return [...new Set(value.filter((item) => typeof item === "string"))]
 }
 
-function normalizeStyles(value) {
-  if (!Array.isArray(value)) return [...STYLE_IDS]
-  const kept = STYLE_IDS.filter((id) => value.includes(id))
-  return kept.length ? kept : [...STYLE_IDS]
+function normalizeStyles(value, allowed = STYLE_IDS) {
+  if (!Array.isArray(value)) return [...allowed]
+  const kept = allowed.filter((id) => value.includes(id))
+  return kept.length ? kept : [...allowed]
 }
 
 export function normalizeCount(value, fallback = 10) {
@@ -42,12 +47,12 @@ function normalizeChoices(value, fallback) {
   return CHOICE_OPTIONS.includes(number) ? number : fallback
 }
 
-function level(value, fallback) {
+function level(value, fallback, allowedStyles = STYLE_IDS) {
   const next = {
     topics: normalizeTopics(value?.topics),
     count: normalizeCount(value?.count, fallback.count),
   }
-  if ("styles" in fallback) next.styles = normalizeStyles(value?.styles)
+  if ("styles" in fallback) next.styles = normalizeStyles(value?.styles, allowedStyles)
   if ("choices" in fallback) next.choices = normalizeChoices(value?.choices, fallback.choices)
   return next
 }
@@ -60,9 +65,14 @@ function normalize(raw) {
       next[mode][difficulty] = level(raw?.[mode]?.[difficulty], DEFAULTS[mode][difficulty])
     }
   }
+  next.abbr = {
+    easy: level(raw?.abbr?.easy, DEFAULTS.abbr.easy, ABBR_STYLE_IDS),
+    hard: level(raw?.abbr?.hard, DEFAULTS.abbr.hard, ABBR_STYLE_IDS),
+  }
   next.lastLevel = {
     mc: LEVELS.includes(raw?.lastLevel?.mc) ? raw.lastLevel.mc : "easy",
     tf: LEVELS.includes(raw?.lastLevel?.tf) ? raw.lastLevel.tf : "easy",
+    abbr: LEVELS.includes(raw?.lastLevel?.abbr) ? raw.lastLevel.abbr : "easy",
   }
   next.mastery = {
     threshold: [2, 3, 4].includes(raw?.mastery?.threshold) ? raw.mastery.threshold : 4,

@@ -31,7 +31,8 @@ function levelClass(level) {
 
 function sessionTitle(entry) {
   if (entry.kind === "exam") return "Mock exam"
-  const mode = entry.mode === "tf" ? "True or false" : "Multiple choice"
+  const mode =
+    entry.mode === "tf" ? "True or false" : entry.mode === "abbr" ? "Abbreviations" : "Multiple choice"
   const level =
     typeof entry.difficulty === "string" && entry.difficulty
       ? `${entry.difficulty[0].toUpperCase()}${entry.difficulty.slice(1)} · `

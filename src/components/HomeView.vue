@@ -70,6 +70,14 @@ const modes = [
     icon: "text-bg",
   },
   {
+    id: "abbr",
+    title: "Abbreviations",
+    detail: "Acronyms, port numbers, Wi-Fi bands, PoE watts and cable speeds. Easy or hard.",
+    tint: "bg-teal",
+    icon: "text-bg",
+    wide: true,
+  },
+  {
     id: "notes",
     title: "Follow Along Notes",
     detail: "Professor Messer's lessons as swipeable notes. Scroll for the next video.",
@@ -157,6 +165,12 @@ const domains = computed(() =>
             <circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" />
             <circle cx="5" cy="17.5" r="1.6" fill="currentColor" stroke="none" />
             <path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20" />
+          </svg>
+          <svg v-else-if="mode.id === 'abbr'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 18 4.5-12L12 18" />
+            <path d="M4.6 13.8h5.8" />
+            <path d="M15 9.5c3.4-1.2 5.5.4 5.5 3.4V18" />
+            <path d="M20.5 13.5c-4.4-1-6.4.6-6.4 2.6 0 1.6 1.3 2.4 3 2.4 1.7 0 3.4-1.3 3.4-3.2" />
           </svg>
           <svg v-else-if="mode.id === 'notes'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="5" y="3.5" width="15" height="17" rx="2.5" />

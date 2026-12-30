@@ -6,6 +6,7 @@ import ConfettiBurst from "./ConfettiBurst.vue"
 import NoteCard from "./NoteCard.vue"
 import OptionBreakdown from "./OptionBreakdown.vue"
 import { catalog } from "../game/catalog.js"
+import { useAbbrKnown } from "../game/abbrStores.js"
 import { useKnown } from "../game/known.js"
 import { useDrill } from "../game/useDrill.js"
 import { NONE_ID } from "../game/questions.js"
@@ -48,14 +49,24 @@ const {
 })
 
 const { known } = useKnown()
+const { known: abbrKnown } = useAbbrKnown()
 
 const missed = computed(() => score.value.wrong + score.value.skipped)
 const correct = computed(() => result.value?.outcome === "correct")
-const justMastered = computed(() => correct.value && known.value.has(question.value.cardId))
-
 const binary = computed(() => props.mode === "tf")
-const title = computed(() => `${props.difficulty === "hard" ? "Hard" : "Easy"} · ${binary.value ? "True or false" : "Multiple choice"}`)
-const notes = computed(() => question.value.notes.map((id) => catalog.cardById.get(id)))
+const isAbbr = computed(() => props.mode === "abbr")
+const justMastered = computed(
+  () => correct.value && (isAbbr.value ? abbrKnown.value : known.value).has(question.value.cardId),
+)
+
+const title = computed(() => {
+  const label = binary.value ? "True or false" : isAbbr.value ? "Abbreviations" : "Multiple choice"
+  return `${props.difficulty === "hard" ? "Hard" : "Easy"} · ${label}`
+})
+// Abbreviation questions explain every option inline, so they have no catalog note cards.
+const notes = computed(() =>
+  isAbbr.value ? [] : question.value.notes.map((id) => catalog.cardById.get(id)).filter(Boolean),
+)
 const termPrompt = computed(() => question.value.promptKind === "term")
 
 function tone(option) {
@@ -268,7 +279,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey))
           <p v-if="tfLine" class="mt-1 leading-snug">{{ tfLine }}</p>
           <p v-else-if="noneWasRight" class="mt-1 leading-snug">None of the listed answers fit.</p>
           <OptionBreakdown v-if="!binary" :options="question.options" :picked="picked" />
-          <div class="mt-3 space-y-3 border-t border-line pt-3">
+          <div v-if="notes.length" class="mt-3 space-y-3 border-t border-line pt-3">
             <NoteCard v-for="card in notes" :key="card.id" :card="card" />
           </div>
         </section>

@@ -1,28 +1,26 @@
 import { shallowRef } from "vue"
 
-const STORAGE_KEY = "aplus-core1-known"
-
-function load() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")
-    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [])
-  } catch {
-    return new Set()
+export function createKnownStore(storageKey) {
+  function load() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]")
+      return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : [])
+    } catch {
+      return new Set()
+    }
   }
-}
 
-const known = shallowRef(typeof localStorage === "undefined" ? new Set() : load())
+  const known = shallowRef(typeof localStorage === "undefined" ? new Set() : load())
 
-function commit(next) {
-  known.value = next
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...next]))
-  } catch {
-    // Private mode can block storage. The list still works for this visit.
+  function commit(next) {
+    known.value = next
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...next]))
+    } catch {
+      // Private mode can block storage. The list still works for this visit.
+    }
   }
-}
 
-export function useKnown() {
   function isKnown(id) {
     return known.value.has(id)
   }
@@ -48,5 +46,7 @@ export function useKnown() {
     commit(new Set())
   }
 
-  return { known, isKnown, mark, unmark, toggle, clear }
+  return () => ({ known, isKnown, mark, unmark, toggle, clear })
 }
+
+export const useKnown = createKnownStore("aplus-core1-known")

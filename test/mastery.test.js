@@ -293,7 +293,7 @@ test("useMastery keeps working for the visit when storage is blocked or read-onl
 test("loadSettings defaults mastery.threshold to 4 in Node and keeps existing keys", () => {
   const settings = loadSettings()
   assert.equal(settings.mastery.threshold, 4)
-  assert.deepEqual(settings.lastLevel, { mc: "easy", tf: "easy" })
+  assert.deepEqual(settings.lastLevel, { mc: "easy", tf: "easy", abbr: "easy" })
   assert.deepEqual(settings.mc.easy, { topics: "all", styles: [...STYLE_IDS], count: 10, choices: 4 })
   assert.deepEqual(settings.mc.hard, { topics: "all", count: 10, choices: 4 })
   assert.deepEqual(settings.tf.easy, { topics: "all", count: "endless" })
@@ -370,6 +370,6 @@ test("settings normalization keeps per-mode behavior unchanged", () => {
   assert.deepEqual(saved.mc.hard, { topics: "all", count: 10, choices: 4 })
   assert.deepEqual(saved.tf.easy, { topics: [], count: "endless" })
   assert.deepEqual(saved.tf.hard, { topics: "all", count: 25 })
-  assert.deepEqual(saved.lastLevel, { mc: "hard", tf: "easy" })
+  assert.deepEqual(saved.lastLevel, { mc: "hard", tf: "easy", abbr: "easy" })
   assert.equal(saved.mastery.threshold, 3)
 })

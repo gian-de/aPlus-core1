@@ -9,6 +9,8 @@ export const EXPORT_KEYS = [
   "aplus-core1-srs",
   "aplus-core1-plan",
   "aplus-core1-mastery",
+  "aplus-core1-abbr-known",
+  "aplus-core1-abbr-mastery",
 ]
 
 const EXPECTED_TYPES = {
@@ -20,6 +22,8 @@ const EXPECTED_TYPES = {
   "aplus-core1-srs": "object",
   "aplus-core1-plan": "object",
   "aplus-core1-mastery": "object",
+  "aplus-core1-abbr-known": "array",
+  "aplus-core1-abbr-mastery": "object",
 }
 
 const ERRORS = {

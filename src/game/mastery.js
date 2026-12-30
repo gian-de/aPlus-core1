@@ -3,8 +3,6 @@ import { shallowRef } from "vue"
 export const MASTERY_OPTIONS = [2, 3, 4]
 export const DEFAULT_MASTERY = 4
 
-const STORAGE_KEY = "aplus-core1-mastery"
-
 function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value)
 }
@@ -13,33 +11,33 @@ function validCount(value) {
   return Number.isInteger(value) && value > 0
 }
 
-function load() {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")
-    if (!isRecord(parsed)) return {}
-    const next = {}
-    for (const [cardId, value] of Object.entries(parsed)) {
-      if (!cardId || !validCount(value)) continue
-      next[cardId] = value
+export function createMasteryStore(storageKey) {
+  function load() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(storageKey) || "{}")
+      if (!isRecord(parsed)) return {}
+      const next = {}
+      for (const [cardId, value] of Object.entries(parsed)) {
+        if (!cardId || !validCount(value)) continue
+        next[cardId] = value
+      }
+      return next
+    } catch {
+      return {}
     }
-    return next
-  } catch {
-    return {}
   }
-}
 
-const progress = shallowRef(typeof localStorage === "undefined" ? {} : load())
+  const progress = shallowRef(typeof localStorage === "undefined" ? {} : load())
 
-function commit(next) {
-  progress.value = next
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  } catch {
-    // Private mode can block storage. Mastery progress still works for this visit.
+  function commit(next) {
+    progress.value = next
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next))
+    } catch {
+      // Private mode can block storage. Mastery progress still works for this visit.
+    }
   }
-}
 
-export function useMastery() {
   function record(cardId, outcome, threshold = DEFAULT_MASTERY) {
     if (typeof cardId !== "string" || !cardId) return false
     if (outcome === "wrong" || outcome === "skipped") {
@@ -68,5 +66,7 @@ export function useMastery() {
     commit({})
   }
 
-  return { progress, record, reset }
+  return () => ({ progress, record, reset })
 }
+
+export const useMastery = createMasteryStore("aplus-core1-mastery")

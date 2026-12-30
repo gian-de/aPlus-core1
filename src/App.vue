@@ -3,6 +3,9 @@ import { computed, defineAsyncComponent, ref, shallowRef, watch } from "vue"
 import { useMediaQuery } from "@vueuse/core"
 import { AnimatePresence, motion } from "motion-v"
 import { catalog, catalogError } from "./game/catalog.js"
+import { abbrBankError } from "./game/abbrBank.js"
+import { ABBR_STYLE_IDS, abbrPlayableCards, makeAbbrQuestion } from "./game/abbrQuestions.js"
+import { useAbbrKnown, useAbbrMastery } from "./game/abbrStores.js"
 import { useKnown } from "./game/known.js"
 import { useMastery } from "./game/mastery.js"
 import { useTrouble } from "./game/trouble.js"
@@ -22,6 +25,7 @@ import TroubledView from "./components/TroubledView.vue"
 import HistoryView from "./components/HistoryView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
+import AbbrSummaryView from "./components/AbbrSummaryView.vue"
 import NotesLoadError from "./components/NotesLoadError.vue"
 
 // Follow Along Notes carries ~256 KB of lesson text. It stays in its own chunk, warmed during idle
@@ -117,6 +121,8 @@ const summary = shallowRef(null)
 const drillKey = ref(0)
 const { isKnown, mark } = useKnown()
 const { record: recordMastery } = useMastery()
+const { known: abbrKnown, mark: markAbbrKnown } = useAbbrKnown()
+const { record: recordAbbrMastery } = useAbbrMastery()
 const { record: recordResult, remove: removeTrouble, isTroubled } = useTrouble()
 const { record: recordSrs } = useSrs()
 const { recordToday } = useStreak()
@@ -130,6 +136,7 @@ const leave = computed(() => (reduce.value ? { opacity: 0 } : { opacity: 0, y: -
 const screenMove = computed(() => (reduce.value ? { duration: 0 } : { duration: 0.2, ease: "easeOut" }))
 
 const BACK_LABELS = { home: "Home", setup: "Settings", summary: "Score" }
+const startupError = computed(() => catalogError ?? abbrBankError)
 
 watch(screen, () => window.scrollTo(0, 0), { flush: "post" })
 
@@ -149,11 +156,22 @@ function openTroubled() {
 }
 
 function markKnown(cardId) {
+  if (round.value?.mode === "abbr") {
+    markAbbrKnown(cardId)
+    return
+  }
   mark(cardId)
   removeTrouble(cardId)
 }
 
 function handleResult(cardId, outcome) {
+  // The abbreviation quiz keeps its own Known list and mastery counts, separate from the 665-card
+  // catalog (so Home counts, troubled cards, SRS and mock exams stay catalog-only).
+  if (round.value?.mode === "abbr") {
+    const mastered = recordAbbrMastery(cardId, outcome, settings.value.mastery?.threshold ?? 4)
+    if (mastered) markAbbrKnown(cardId)
+    return
+  }
   recordResult(cardId, outcome)
   recordSrs(cardId, outcome)
   if (round.value?.mode === "mc") {
@@ -172,8 +190,37 @@ function startRound({ difficulty, drafts, mastery }) {
   play(difficulty)
 }
 
+function playAbbr(difficulty, config, onlyIds) {
+  const options = { difficulty, styles: config.styles ?? ABBR_STYLE_IDS, choices: config.choices }
+  let cards = abbrPlayableCards({ difficulty, styles: options.styles, topics: config.topics })
+  if (Array.isArray(onlyIds)) {
+    const only = new Set(onlyIds)
+    cards = cards.filter((card) => only.has(card.id))
+  }
+  const dealer = createDealer(cards, { isKnown: (id) => abbrKnown.value.has(id) })
+  if (!dealer.remaining()) {
+    screen.value = "setup"
+    return
+  }
+  round.value = {
+    mode: "abbr",
+    difficulty,
+    total: onlyIds ? dealer.remaining() : config.count === "endless" ? null : config.count,
+    draw() {
+      const card = dealer.next()
+      return card ? makeAbbrQuestion(card, options) : null
+    },
+  }
+  drillKey.value += 1
+  screen.value = "drill"
+}
+
 function play(difficulty, onlyIds = null, scope = null) {
   const config = settings.value[mode.value][difficulty]
+  if (mode.value === "abbr") {
+    playAbbr(difficulty, config, onlyIds)
+    return
+  }
   const options = { mode: mode.value, difficulty, styles: config.styles, choices: config.choices }
   let cards = playableCards(catalog, { ...options, topics: scope?.topics ?? config.topics })
   if (Array.isArray(onlyIds)) {
@@ -252,11 +299,11 @@ function drillTopic(topicId) {
       Offline. You're using the saved copy.
     </div>
 
-    <main v-if="catalogError" class="page-wrap px-page pt-16">
+    <main v-if="startupError" class="page-wrap px-page pt-16">
       <p class="text-[0.8125rem] font-semibold tracking-wide text-bad uppercase">Card data error</p>
       <h1 class="text-large-title mt-1">Fix a card in src/data</h1>
       <p class="mt-4 rounded-2xl bg-card p-4 font-mono text-[0.875rem] leading-relaxed">
-        {{ catalogError.message }}
+        {{ startupError.message }}
       </p>
     </main>
 
@@ -342,7 +389,17 @@ function drillTopic(topicId) {
         :exit="leave"
         :transition="screenMove"
       >
+        <AbbrSummaryView
+          v-if="round.mode === 'abbr'"
+          :summary="summary"
+          :difficulty="round.difficulty"
+          @retry="retry"
+          @retry-missed="retryMissed"
+          @setup="screen = 'setup'"
+          @home="screen = 'home'"
+        />
         <SummaryView
+          v-else
           :summary="summary"
           :mode="round.mode"
           :difficulty="round.difficulty"
