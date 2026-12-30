@@ -15,6 +15,14 @@ import { catalog } from "../src/game/catalog.js"
 import { abbreviationList } from "../src/game/guide.js"
 import { loadSettings, saveSettings } from "../src/game/settings.js"
 import { drillEntry, normalizeEntry } from "../src/game/history.js"
+import {
+  diffPositions,
+  fakeExplanation,
+  initialsSignature,
+  sameInitials,
+  tokenChunks,
+} from "../src/game/abbrFakes.js"
+import { wordSwaps } from "../src/data/abbrFakes.js"
 
 function seeded(seed) {
   let state = seed >>> 0
@@ -385,6 +393,240 @@ test("gradeQuestion grades abbreviation questions correctly", () => {
   assert.equal(gradeQuestion(question, [right.id]).outcome, "correct")
   assert.equal(gradeQuestion(question, [wrong.id]).outcome, "wrong")
   assert.equal(gradeQuestion(question, []).outcome, "wrong")
+})
+
+test("the fake-expansion word swaps are single words that keep the same starting letter", () => {
+  const entries = Object.entries(wordSwaps)
+  assert.ok(entries.length > 80, `expected a broad swap table, got ${entries.length}`)
+  for (const [word, swaps] of entries) {
+    assert.match(word, /^[a-z]+$/, `swap key "${word}" should be a single lowercase word`)
+    assert.ok(Array.isArray(swaps) && swaps.length >= 1, `"${word}" needs at least one swap`)
+    for (const swap of swaps) {
+      assert.match(swap, /^[a-z]+$/, `swap "${swap}" for "${word}" should be a single word`)
+      assert.equal(swap[0], word[0], `"${swap}" should start with the same letter as "${word}"`)
+      assert.notEqual(swap, word, `"${word}" should not swap to itself`)
+    }
+    assert.equal(new Set(swaps).size, swaps.length, `duplicate swaps for "${word}"`)
+  }
+  for (const reserved of ["ip", "ata", "dimm", "3", "45", "of", "and", "version"]) {
+    assert.equal(reserved in wordSwaps, false, `"${reserved}" should never be swapped`)
+  }
+})
+
+test("every abbreviation has same-initial fake expansions for easy and hard decoys", () => {
+  const abbrCards = abbrBank.cards.filter((card) => card.kind === "abbr")
+  const realFulls = new Set(abbrCards.map((card) => card.full.toLowerCase()))
+  for (const card of abbrCards) {
+    const { single, double } = card.fakes
+    assert.ok(single.length >= 4, `${card.abbr} needs at least 4 single-word swaps (has ${single.length})`)
+    assert.ok(single.length + double.length >= 5, `${card.abbr} needs at least 5 fakes for 6 choices`)
+    const swappablePositions = new Set(single.map((fake) => fake.position))
+    if (swappablePositions.size >= 2) {
+      assert.ok(double.length >= 3, `${card.abbr} should have double-word swaps too (has ${double.length})`)
+    }
+    const seen = new Set([card.full.toLowerCase()])
+    for (const fake of [...single, ...double]) {
+      const key = fake.text.toLowerCase()
+      assert.equal(
+        key === card.full.toLowerCase(),
+        false,
+        `${card.abbr}: "${fake.text}" matches the real expansion`,
+      )
+      assert.equal(realFulls.has(key), false, `${card.abbr}: "${fake.text}" is another real expansion`)
+      assert.equal(seen.has(key), false, `${card.abbr}: duplicate fake "${fake.text}"`)
+      seen.add(key)
+      assert.equal(
+        sameInitials(card.full, fake.text),
+        true,
+        `${card.abbr}: "${fake.text}" should keep the initials of "${card.full}"`,
+      )
+      assert.deepEqual(initialsSignature(fake.text), initialsSignature(card.full), `${card.abbr} signature`)
+      assert.equal(
+        tokenChunks(fake.text).length,
+        tokenChunks(card.full).length,
+        `${card.abbr}: word count should match`,
+      )
+    }
+    for (const fake of single) {
+      const changed = diffPositions(card.full, fake.text)
+      assert.deepEqual(changed, [fake.position], `${card.abbr}: single swap "${fake.text}" changes one word`)
+    }
+    for (const fake of double) {
+      const changed = diffPositions(card.full, fake.text)
+      assert.equal(changed.length, 2, `${card.abbr}: double swap "${fake.text}" changes two words`)
+    }
+  }
+})
+
+test("fake explanations point out the changed word or give the real expansion", () => {
+  const dns = abbrBank.cardById.get("abbr/dns")
+  assert.equal(
+    fakeExplanation(dns.full, "Domain Name Server"),
+    "Almost — “System” belongs there, not “Server.”",
+  )
+  assert.equal(
+    fakeExplanation(dns.full, "Direct Name System"),
+    "Almost — “Domain” belongs there, not “Direct.”",
+  )
+  assert.equal(
+    fakeExplanation(dns.full, "Direct Network Server"),
+    "Not the real expansion — it should read “Domain Name System.”",
+  )
+  assert.equal(
+    fakeExplanation(dns.full, dns.full),
+    "Not the real expansion — it should read “Domain Name System.”",
+  )
+})
+
+test("expand questions offer only same-initial fakes in easy and hard mode", () => {
+  const abbrCards = abbrBank.cards.filter((card) => card.kind === "abbr")
+  const realFulls = new Set(abbrCards.map((card) => card.full.toLowerCase()))
+  const totals = { easy: 0, hard: 0 }
+  const hardDoubles = { seen: 0, total: 0 }
+  for (const difficulty of ["easy", "hard"]) {
+    for (const [index, card] of abbrCards.entries()) {
+      const rng = seeded(7000 + index * 101 + (difficulty === "hard" ? 53 : 0))
+      for (let trial = 0; trial < 16; trial += 1) {
+        const question = makeAbbrQuestion(card, { difficulty, styles: ["expand"], choices: 4, rng })
+        // Hard mode ignores the style switches and mixes expand + name questions; check the expand ones.
+        if (question.kind !== "expand") {
+          assert.equal(difficulty, "hard")
+          continue
+        }
+        totals[difficulty] += 1
+        // Every card has at least 5 fakes, so choices=4 always fills 4 options.
+        assert.equal(question.options.length, 4, `${card.abbr} ${difficulty} options`)
+        const correct = question.options.find((option) => option.correct)
+        const none = question.options.find((option) => option.label === "None of the above")
+        const listed = question.options.filter((option) => option.label !== "None of the above")
+        const fakes = listed.filter((option) => option.label !== card.full)
+        for (const option of listed) {
+          assert.equal(
+            sameInitials(option.label, card.full),
+            true,
+            `${card.abbr} ${difficulty}: "${option.label}" must share the initials of "${card.full}"`,
+          )
+          assert.deepEqual(initialsSignature(option.label), initialsSignature(card.full))
+        }
+        for (const fake of fakes) {
+          assert.equal(
+            realFulls.has(fake.label.toLowerCase()),
+            false,
+            `${card.abbr}: "${fake.label}" is not a real expansion`,
+          )
+          assert.equal(fake.correct, false)
+          const changed = diffPositions(card.full, fake.label)
+          assert.ok(changed.length >= 1)
+          if (difficulty === "easy") {
+            assert.equal(changed.length, 1, `easy decoys change exactly one word: "${fake.label}"`)
+            assert.match(fake.explanation, /^Almost — “.+?” belongs there, not “.+\.”$/)
+          } else {
+            if (changed.length === 1) assert.match(fake.explanation, /^Almost — /)
+            else assert.match(fake.explanation, /^Not the real expansion — it should read “/)
+            hardDoubles.total += 1
+            if (changed.length === 2) hardDoubles.seen += 1
+          }
+        }
+        if (correct.id !== "none") {
+          assert.equal(correct.label, card.full)
+          assert.match(
+            correct.explanation,
+            new RegExp(`^${card.abbr.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} stands for `),
+          )
+          if (difficulty === "easy") {
+            assert.equal(
+              listed.length,
+              4,
+              "easy: the real expansion plus three fakes, never None of the above",
+            )
+            assert.equal(fakes.length, 3)
+          } else if (none) {
+            assert.equal(listed.length, 3, "hard with None listed: the real expansion plus two fakes")
+            assert.equal(fakes.length, 2)
+            assert.match(none.explanation, /^The correct answer is listed above: /)
+          } else {
+            assert.equal(listed.length, 4, "hard without None: the real expansion plus three fakes")
+            assert.equal(fakes.length, 3)
+          }
+        } else {
+          assert.equal(correct.label, "None of the above")
+          assert.equal(listed.length, 3, "None of the above: three fakes are listed")
+          assert.equal(fakes.length, 3)
+          assert.match(correct.explanation, /^None of the listed answers fit — /)
+          assert.ok(correct.explanation.includes(card.full))
+        }
+      }
+    }
+  }
+  assert.ok(totals.easy > 1000 && totals.hard > 400, JSON.stringify(totals))
+  assert.ok(
+    hardDoubles.seen > hardDoubles.total * 0.2,
+    `hard mode should often include two-word swaps (${hardDoubles.seen}/${hardDoubles.total})`,
+  )
+})
+
+test("DNS easy mode mixes one-word-changed fakes like Domain Name Server and Direct Name System", () => {
+  const dns = abbrBank.cardById.get("abbr/dns")
+  assert.equal(dns.full, "Domain Name System")
+  assert.deepEqual(initialsSignature(dns.full), ["D", "N", "S"])
+  const rng = seeded(20261230)
+  const seen = new Set()
+  for (let trial = 0; trial < 80; trial += 1) {
+    const question = makeAbbrQuestion(dns, { difficulty: "easy", styles: ["expand"], choices: 4, rng })
+    const correct = question.options.find((option) => option.correct)
+    assert.equal(correct.label, "Domain Name System")
+    for (const option of question.options) {
+      if (option.correct) continue
+      seen.add(option.label)
+      assert.match(
+        option.label,
+        /^(Direct|Dynamic|Digital|Data|Domain) (Name|Network|Node|Naming) (System|Server|Service|Software|Scheme)$/,
+      )
+      assert.equal(sameInitials(option.label, "Domain Name System"), true)
+      const changed = diffPositions("Domain Name System", option.label)
+      assert.equal(changed.length, 1, `easy DNS decoy changes one word: ${option.label}`)
+    }
+    assert.equal(question.options.length, 4)
+  }
+  assert.ok(seen.has("Domain Name Server"), "DNS should offer Domain Name Server as a decoy")
+  assert.ok(
+    seen.has("Direct Name System") ||
+      seen.has("Dynamic Name System") ||
+      seen.has("Digital Name System") ||
+      seen.has("Data Name System"),
+    "DNS should offer a changed-first-word decoy",
+  )
+  assert.ok(
+    seen.has("Domain Network System") || seen.has("Domain Node System") || seen.has("Domain Naming System"),
+    "DNS should offer a changed-middle-word decoy",
+  )
+  assert.equal(seen.has("Domain Name System"), false, "the real expansion must not appear as a decoy")
+  // Other abbreviations' real names like POP3 or SMB must never show up as options any more.
+  for (const foreign of [
+    "Post Office Protocol version 3",
+    "Server Message Block",
+    "Digital Subscriber Line",
+  ]) {
+    assert.equal(seen.has(foreign), false, `"${foreign}" should not be a DNS decoy`)
+  }
+})
+
+test("reverse 'which abbreviation' questions still use real abbreviations", () => {
+  const dns = abbrBank.cardById.get("abbr/dns")
+  const rng = seeded(99)
+  for (let trial = 0; trial < 30; trial += 1) {
+    const question = makeAbbrQuestion(dns, { difficulty: "easy", styles: ["name"], choices: 4, rng })
+    assert.equal(question.kind, "name")
+    assert.equal(question.prompt, "Domain Name System")
+    const correct = question.options.find((option) => option.correct)
+    assert.equal(correct.label, "DNS")
+    for (const option of question.options) {
+      if (option.correct) continue
+      const owner = abbrBank.cards.find((card) => card.kind === "abbr" && card.abbr === option.label)
+      assert.ok(owner, `"${option.label}" should be a real abbreviation`)
+      assert.notEqual(option.label, "DNS")
+    }
+  }
 })
 
 test("abbr known store is separate from the catalog known list", () => {

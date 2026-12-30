@@ -1,4 +1,5 @@
 import { abbrEntries, abbrTopics } from "../data/abbr.js"
+import { fakeExpansionPools } from "./abbrFakes.js"
 import { catalog } from "./catalog.js"
 import { abbreviationList } from "./guide.js"
 import { slug } from "./model.js"
@@ -110,6 +111,14 @@ function buildSpecCards() {
 function buildAbbrBank() {
   const guideList = abbreviationList(catalog)
   const cards = [...buildAbbrCards(guideList), ...buildPortCards(), ...buildSpecCards()]
+  // Fake expansions that keep the real expansion's initials, e.g. DNS → "Domain Name Server".
+  const realFulls = new Set(
+    cards.filter((card) => card.kind === "abbr").map((card) => card.full.toLowerCase()),
+  )
+  for (const card of cards) {
+    if (card.kind !== "abbr") continue
+    card.fakes = fakeExpansionPools(card.full, realFulls)
+  }
   const cardById = new Map()
   for (const card of cards) {
     need(!cardById.has(card.id), `Abbreviation quiz: card id "${card.id}" is used twice.`)

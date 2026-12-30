@@ -1,4 +1,5 @@
 import { abbrBank } from "./abbrBank.js"
+import { fakeExplanation } from "./abbrFakes.js"
 import { magnitude, pickOne, shuffle, unique } from "./model.js"
 import { NONE_ID } from "./optionNotes.js"
 import { gradeQuestion } from "./questions.js"
@@ -6,7 +7,11 @@ import { gradeQuestion } from "./questions.js"
 export { gradeQuestion }
 
 export const ABBR_STYLES = [
-  { id: "expand", label: "Abbreviation → full name", hint: "See “SSH”, pick what it stands for." },
+  {
+    id: "expand",
+    label: "Abbreviation → full name",
+    hint: "See “SSH”, pick the exact words — the fakes share its initials.",
+  },
   { id: "name", label: "Full name → abbreviation", hint: "See the full name, pick the abbreviation." },
   {
     id: "specs",
@@ -215,22 +220,56 @@ function abbrRivals(card, difficulty, rng) {
   return difficulty === "hard" ? lookAlikeOrder(card, rivals, rng) : shuffle(rivals, rng)
 }
 
+// Picks fake expansions that keep the real expansion's initials (DNS → "Domain Name Server").
+// Easy mode prefers single-word swaps (so the other words still match); hard mode prefers
+// two-word swaps so more than one word is wrong at once.
+function pickFakes(card, difficulty, needed, rng) {
+  const pools = card.fakes ?? { single: [], double: [] }
+  const chosen = []
+  const takeFrom = (pool) => {
+    for (const item of shuffle(pool, rng)) {
+      if (chosen.length >= needed) return
+      if (chosen.some((picked) => picked.text === item.text)) continue
+      chosen.push(item)
+    }
+  }
+  if (difficulty === "hard") {
+    // Up to two two-word swaps first, then single-word swaps to fill the rest.
+    for (const item of shuffle(pools.double, rng).slice(0, Math.max(0, needed - 1))) {
+      if (chosen.length >= needed) break
+      chosen.push(item)
+    }
+    takeFrom(pools.single)
+    takeFrom(pools.double)
+    return chosen
+  }
+  const byPosition = new Map()
+  for (const item of pools.single) {
+    if (!byPosition.has(item.position)) byPosition.set(item.position, [])
+    byPosition.get(item.position).push(item)
+  }
+  const positions = shuffle([...byPosition.keys()], rng)
+  const buckets = new Map(positions.map((position) => [position, shuffle(byPosition.get(position), rng)]))
+  let round = 0
+  while (chosen.length < needed && round < 12) {
+    for (const position of positions) {
+      if (chosen.length >= needed) break
+      const pick = buckets.get(position).shift()
+      if (pick && !chosen.some((item) => item.text === pick.text)) chosen.push(pick)
+    }
+    round += 1
+  }
+  if (chosen.length < needed) takeFrom(pools.double)
+  return chosen
+}
+
 function expandQuestion(card, ctx) {
   const { difficulty, choices, rng } = ctx
-  const topic = abbrBank.topicById.get(card.topicId)
-  const owners = new Map(
-    topic.cards.filter((other) => other.kind === "abbr").map((other) => [other.full, other]),
-  )
-  const wrong = unique(
-    abbrRivals(card, difficulty, rng)
-      .map((rival) => rival.full)
-      .filter((full) => full !== card.full),
-  )
+  const needed = Math.max(0, choices - 1)
+  const wrong = pickFakes(card, difficulty, needed, rng).map((item) => item.text)
   const explain = (label) => {
-    const owner = owners.get(label)
-    if (!owner) return "Not one of the listed full names."
-    if (owner.id === card.id) return `${owner.abbr} stands for ${owner.full}. ${owner.def}`
-    return `That's ${owner.abbr} — ${owner.def}`
+    if (label === card.full) return `${card.abbr} stands for ${card.full}. ${card.def}`
+    return fakeExplanation(card.full, label)
   }
   const options = buildOptions({
     correct: card.full,
