@@ -32,6 +32,11 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,woff,woff2}"],
         navigateFallback: "index.html",
         cleanupOutdatedCaches: true,
+        // injectRegister is false (we call registerSW ourselves), so vite-plugin-pwa does not
+        // switch these on for us. Without them "autoUpdate" never activates: a new service worker
+        // waits until every tab closes, leaving old tabs on old HTML/assets after a deploy.
+        skipWaiting: true,
+        clientsClaim: true,
       },
     }),
   ],

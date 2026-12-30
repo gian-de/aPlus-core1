@@ -56,9 +56,10 @@ src/
     known.js           persisted set of known cards
     guide.js           helpers for the study guide tables
     model.js           small shared utilities (shuffle, slug, fill, magnitude)
+    chunkReload.js     one-shot reload guard + "reopen Notes" resume hint for failed lazy chunks
   components/          Vue screens and controls (incl. ExamFlow / ExamSetupView / ExamView / ExamResultsView,
-                       FollowAlongView / LessonDeck, HistoryView, ConfettiBurst)
-test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme, optionNotes, walkthrough, mastery
+                       FollowAlongView / LessonDeck / LazyLessonDeck / NotesLoadError, HistoryView, ConfettiBurst)
+test/                  node:test suites for catalog, questions, trivia, guide, trouble, review, exam, followAlong, gapFill, streak, history, srs, plan, backup, activity, theme, optionNotes, walkthrough, mastery, chunkReload
 scripts/               validate-data.mjs, make-icons.mjs
 ```
 
@@ -162,9 +163,10 @@ Every card id (`<topicId>/<card id or slug of term>`) needs a longer explanation
     cards: [{ title: "Short slide-style heading", bullets: ["Note one.", "Note two."] }],
   }
   ```
-- `src/components/FollowAlongView.vue` renders the vertical feed, a live search box, a jump-to-lesson `<select>`, and one `<LessonDeck>` per lesson. `LessonDeck.vue` is the horizontal scroll-snap carousel: each note card fills the deck width with a capped height (`min(70dvh, 36rem)`), arrow buttons, dot indicators, and Left/Right keyboard support when focused.
-- **Search** — typing in the "Search" box filters all 63 lessons and 465 cards live (case-insensitive): a lesson whose title or code matches keeps all its cards; otherwise only cards whose title or bullets match are shown. Matching counts are summarized under the box, Clear/Escape resets the filter, a no-match state offers "Clear search", and jumping to a lesson while searching clears the query first. Decks are keyed by the query so counters reset to 1 on every filter change. `FollowAlongView` is lazy-loaded via `defineAsyncComponent` so the ~254 KB lesson payload is only fetched when the notes screen opens.
-- `test/followAlong.test.js` checks lesson order, metadata, card counts (3–15 per lesson), title uniqueness, bullet counts/lengths, and that every lesson is populated with real notes.
+- `src/components/FollowAlongView.vue` renders the vertical feed, a live search box, a jump-to-lesson `<select>`, and one `<LazyLessonDeck>` per lesson. Each `LazyLessonDeck` shows a placeholder the exact size of a deck (card height `min(70dvh, 36rem)`, min `20rem`, plus the 44px controls row) and mounts its real `<LessonDeck>` only when it comes within 900px of the viewport (IntersectionObserver; once shown it stays mounted). That keeps the initial open to ~2–3 decks (~25 slides) instead of all 63 decks / 465 slides. `LessonDeck.vue` is the horizontal scroll-snap carousel: each note card fills the deck width with a capped height, arrow buttons, dot indicators, and Left/Right keyboard support when focused.
+- **Search** — typing in the "Search" box filters all 63 lessons and 465 cards live (case-insensitive): a lesson whose title or code matches keeps all its cards; otherwise only cards whose title or bullets match are shown. Lesson titles, codes, and card text are lowercased once into a search index so each keystroke only runs substring checks. Matching counts are summarized under the box, Clear/Escape resets the filter, a no-match state offers "Clear search", and jumping to a lesson while searching clears the query first. Decks are keyed by the query so counters reset to 1 on every filter change. Jumping scrolls instantly so lessons passed on the way are never mounted.
+- **Loading & resilience** — `FollowAlongView` is a separate ~257 KB chunk (lazy via `defineAsyncComponent`). `App.vue` warms that chunk during idle time (`requestIdleCallback`, skipped under Save-Data or 2G/`slow-2g` connections), so the notes usually open instantly. If fetching the chunk fails (for example an old tab requesting a file removed by a new deploy — Vercel returns 404 for old hashed files — or a dropped connection), the loader reloads the page once (guarded by a 30 s `sessionStorage` cooldown in `src/game/chunkReload.js`) and reopens Follow Along Notes automatically (`aplus-core1-reload-resume`). If reloading cannot fix it or the app is offline, `NotesLoadError.vue` shows a friendly "The notes didn't load" panel with **Reload and try again** and **Back to Home** instead of a blank screen.
+- `test/followAlong.test.js` checks lesson order, metadata, card counts (3–15 per lesson), title uniqueness, bullet counts/lengths, and that every lesson is populated with real notes. `test/chunkReload.test.js` covers the reload cooldown and resume hint.
 
 Attribution: notes are summarized from Professor Messer's free A+ 220-1201 training course. This project is not affiliated with CompTIA or Professor Messer.
 
@@ -263,4 +265,4 @@ Tests use the built-in `node --test` runner. No test framework is installed.
 
 ## Deployment
 
-Deployed on Vercel using `vercel.json` (Vite framework preset, `dist` output). `sw.js` is served with `Cache-Control: no-cache` so service worker updates are picked up. The PWA uses `vite-plugin-pwa` with `registerType: "autoUpdate"`; icons are generated by `scripts/make-icons.mjs` with `sharp`.
+Deployed on Vercel using `vercel.json` (Vite framework preset, `dist` output). `sw.js` is served with `Cache-Control: no-cache` so service worker updates are picked up. The PWA uses `vite-plugin-pwa` with `registerType: "autoUpdate"` and registers the worker manually (`injectRegister: false`, `registerSW()` in `src/install.js`), so the Workbox options `skipWaiting: true` and `clientsClaim: true` are set explicitly in `vite.config.js` — without them a new service worker waits until every tab closes and old tabs keep running old HTML/hashed assets after a deploy. With them, the new worker activates immediately, claims the page, cleans old caches (`cleanupOutdatedCaches`), and the auto-update listener reloads the page once onto the new version. Icons are generated by `scripts/make-icons.mjs` with `sharp`.

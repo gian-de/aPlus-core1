@@ -11,6 +11,7 @@ import { useStreak } from "./game/streak.js"
 import { useHistory } from "./game/history.js"
 import { createDealer, makeCardQuestion, playableCards } from "./game/round.js"
 import { loadSettings, saveSettings } from "./game/settings.js"
+import { markReloadResume, shouldReloadForChunkError, takeReloadResume } from "./game/chunkReload.js"
 import { useInstall } from "./install.js"
 import HomeView from "./components/HomeView.vue"
 import SetupView from "./components/SetupView.vue"
@@ -21,10 +22,92 @@ import TroubledView from "./components/TroubledView.vue"
 import HistoryView from "./components/HistoryView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
-// Follow Along Notes carries ~200 KB of lesson text; load it only when that screen opens.
-const FollowAlongView = defineAsyncComponent(() => import("./components/FollowAlongView.vue"))
+import NotesLoadError from "./components/NotesLoadError.vue"
 
-const screen = ref("home")
+// Follow Along Notes carries ~256 KB of lesson text. It stays in its own chunk, warmed during idle
+// time so opening the notes is instant. A failed fetch (an old tab asking for a chunk removed by a
+// new deploy, or a dropped connection) reloads once to the current version and reopens Notes;
+// if that is not possible the NotesLoadError panel takes over.
+const NOTES_LOAD_TIMEOUT_MS = 15000
+let followAlongPromise = null
+function importFollowAlong() {
+  if (!followAlongPromise) {
+    followAlongPromise = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Follow Along Notes timed out")), NOTES_LOAD_TIMEOUT_MS)
+      import("./components/FollowAlongView.vue")
+        .then((module) => {
+          clearTimeout(timer)
+          resolve(module)
+        })
+        .catch((error) => {
+          clearTimeout(timer)
+          reject(error)
+        })
+    }).catch((error) => {
+      followAlongPromise = null
+      throw error
+    })
+  }
+  return followAlongPromise
+}
+function sessionStore() {
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
+}
+function reloadToNotes() {
+  markReloadResume(sessionStore(), "notes")
+  window.location.reload()
+}
+function loadFollowAlong() {
+  return importFollowAlong().catch((error) => {
+    if (navigator.onLine !== false && shouldReloadForChunkError(sessionStore())) {
+      reloadToNotes()
+      // Stay pending while the page reloads so the error panel never flashes.
+      return new Promise(() => {})
+    }
+    throw error
+  })
+}
+const notesFailed = ref(false)
+const FollowAlongView = defineAsyncComponent({
+  loader: loadFollowAlong,
+  delay: 120,
+  onError() {
+    notesFailed.value = true
+  },
+})
+function openNotes() {
+  // Once a chunk fetch has failed, the browser remembers that failure for this page, so only a
+  // reload can retry it. Resume straight into Notes after the reload.
+  if (notesFailed.value) {
+    reloadToNotes()
+    return
+  }
+  screen.value = "notes"
+}
+function warmFollowAlong() {
+  const connection = navigator.connection
+  if (connection?.saveData || /2g$/.test(connection?.effectiveType ?? "")) return
+  importFollowAlong().catch(() => {})
+}
+if (typeof requestIdleCallback === "function") requestIdleCallback(warmFollowAlong, { timeout: 4000 })
+else setTimeout(warmFollowAlong, 2500)
+
+// A reload triggered by a failed lazy chunk reopens the screen the user was trying to reach.
+function initialScreen() {
+  let storage = null
+  try {
+    storage = window.sessionStorage
+  } catch {
+    storage = null
+  }
+  return takeReloadResume(storage) === "notes" ? "notes" : "home"
+}
+
+const screen = ref(initialScreen())
 const knownReturn = ref("home")
 const troubledReturn = ref("home")
 const mode = ref("mc")
@@ -193,7 +276,7 @@ function drillTopic(topicId) {
           @mode="openMode"
           @guide="screen = 'guide'"
           @exam="screen = 'exam'"
-          @notes="screen = 'notes'"
+          @notes="openNotes"
           @known="openKnown"
           @troubled="openTroubled"
           @review-due="reviewDue"
@@ -289,7 +372,8 @@ function drillTopic(topicId) {
         :exit="leave"
         :transition="screenMove"
       >
-        <FollowAlongView @back="screen = 'home'" />
+        <NotesLoadError v-if="notesFailed" @retry="reloadToNotes" @back="screen = 'home'" />
+        <FollowAlongView v-else @back="screen = 'home'" />
       </motion.div>
 
       <motion.div

@@ -1,39 +1,47 @@
 <script setup>
 import { computed, nextTick, ref } from "vue"
-import { useMediaQuery } from "@vueuse/core"
 import AppBar from "./AppBar.vue"
-import LessonDeck from "./LessonDeck.vue"
+import LazyLessonDeck from "./LazyLessonDeck.vue"
 import { lessons, sections } from "../data/followAlong/index.js"
 
 const emit = defineEmits(["back"])
-const reduce = useMediaQuery("(prefers-reduced-motion: reduce)")
 
 // Starts empty so the placeholder is shown; picking any lesson (even the first) fires change.
 const jumpId = ref("")
 const query = ref("")
 const needle = computed(() => query.value.trim().toLowerCase())
 
-function matchesNeedle(text) {
-  return text.toLowerCase().includes(needle.value)
-}
+// Lowercase every lesson and card once so each keystroke only runs substring checks.
+const searchIndex = sections.map((section) => ({
+  section,
+  lessons: section.lessons.map((lesson) => ({
+    lesson,
+    title: lesson.title.toLowerCase(),
+    code: String(lesson.code).toLowerCase(),
+    cards: lesson.cards.map((card) => ({
+      card,
+      haystack: `${card.title}\n${card.bullets.join("\n")}`.toLowerCase(),
+    })),
+  })),
+}))
 
 // Copies keep the imported lesson data untouched while cards are filtered out.
 const filteredSections = computed(() => {
   if (!needle.value) return sections
-  return sections
-    .map((section) => {
-      const lessons = section.lessons
-        .map((lesson) => {
-          if (matchesNeedle(lesson.title) || matchesNeedle(lesson.code)) return { ...lesson }
-          const cards = lesson.cards.filter(
-            (card) => matchesNeedle(card.title) || card.bullets.some((bullet) => matchesNeedle(bullet)),
-          )
-          return cards.length ? { ...lesson, cards } : null
-        })
-        .filter(Boolean)
-      return lessons.length ? { ...section, lessons } : null
-    })
-    .filter(Boolean)
+  const found = []
+  for (const entry of searchIndex) {
+    const matchedLessons = []
+    for (const item of entry.lessons) {
+      if (item.title.includes(needle.value) || item.code.includes(needle.value)) {
+        matchedLessons.push(item.lesson)
+        continue
+      }
+      const cards = item.cards.filter((card) => card.haystack.includes(needle.value)).map((card) => card.card)
+      if (cards.length) matchedLessons.push({ ...item.lesson, cards })
+    }
+    if (matchedLessons.length) found.push({ ...entry.section, lessons: matchedLessons })
+  }
+  return found
 })
 
 const matchSummary = computed(() => {
@@ -61,10 +69,8 @@ async function jump() {
     query.value = ""
     await nextTick()
   }
-  document.getElementById(`lesson-${id}`)?.scrollIntoView({
-    behavior: reduce.value ? "auto" : "smooth",
-    block: "start",
-  })
+  // Jump instantly: a long smooth scroll would mount every deck it passes on the way.
+  document.getElementById(`lesson-${id}`)?.scrollIntoView({ behavior: "auto", block: "start" })
 }
 </script>
 
@@ -168,7 +174,7 @@ async function jump() {
                 {{ lesson.cards.length }} {{ lesson.cards.length === 1 ? "note" : "notes" }}
               </span>
             </div>
-            <LessonDeck :key="lesson.id + ':' + needle" :lesson="lesson" />
+            <LazyLessonDeck :key="lesson.id + ':' + needle" :lesson="lesson" />
           </section>
         </section>
 
