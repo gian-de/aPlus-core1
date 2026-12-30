@@ -16,7 +16,7 @@ defineProps({
   isInstalled: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(["mode", "guide", "exam", "notes", "known", "troubled", "review-due", "history", "install"])
+const emit = defineEmits(["mode", "guide", "diagrams", "exam", "notes", "known", "troubled", "review-due", "history", "install"])
 const { known } = useKnown()
 const { isTroubled } = useTrouble()
 const { streak } = useStreak()
@@ -44,6 +44,14 @@ const modes = [
     title: "Study guide",
     detail: "Ports, Wi-Fi, cables, and abbreviations laid out to scan.",
     tint: "bg-ink",
+    icon: "text-bg",
+    wide: true,
+  },
+  {
+    id: "diagrams",
+    title: "Diagrams",
+    detail: "Request journey, TCP handshake, OSI layers, DHCP DORA and DNS — swipe through them.",
+    tint: "bg-warn",
     icon: "text-bg",
     wide: true,
   },
@@ -89,6 +97,7 @@ const modes = [
 
 function openCard(id) {
   if (id === "guide") emit("guide")
+  else if (id === "diagrams") emit("diagrams")
   else if (id === "exam") emit("exam")
   else if (id === "notes") emit("notes")
   else emit("mode", id)
@@ -154,6 +163,12 @@ const domains = computed(() =>
           <svg v-if="mode.id === 'guide'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 6.5C10.3 5.2 7.9 4.5 4 4.5v13c3.9 0 6.3.7 8 2 1.7-1.3 4.1-2 8-2v-13c-3.9 0-6.3.7-8 2Z" />
             <path d="M12 6.5v13" />
+          </svg>
+          <svg v-else-if="mode.id === 'diagrams'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="3.5" width="7" height="6" rx="1.8" />
+            <rect x="14.5" y="3.5" width="7" height="6" rx="1.8" />
+            <rect x="8.5" y="14" width="7" height="6.5" rx="1.8" />
+            <path d="M9.5 6.5h5M6 9.5v4.5h2.5M18 9.5V14h-2.5" />
           </svg>
           <svg v-else-if="mode.id === 'exam'" viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="13.5" r="7.5" />

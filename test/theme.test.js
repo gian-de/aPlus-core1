@@ -102,6 +102,7 @@ const TILE_PAIRS = [
   ["bg", "accent"],
   ["bg", "indigo"],
   ["bg", "teal"],
+  ["bg", "warn"],
 ]
 
 test("dark theme defines every required color token as a hex value", () => {

@@ -26,6 +26,7 @@ import HistoryView from "./components/HistoryView.vue"
 import StudyView from "./components/StudyView.vue"
 import ExamFlow from "./components/ExamFlow.vue"
 import AbbrSummaryView from "./components/AbbrSummaryView.vue"
+import DiagramsView from "./components/DiagramsView.vue"
 import NotesLoadError from "./components/NotesLoadError.vue"
 
 // Follow Along Notes carries ~256 KB of lesson text. It stays in its own chunk, warmed during idle
@@ -322,6 +323,7 @@ function drillTopic(topicId) {
           :is-installed="isInstalled"
           @mode="openMode"
           @guide="screen = 'guide'"
+          @diagrams="screen = 'diagrams'"
           @exam="screen = 'exam'"
           @notes="openNotes"
           @known="openKnown"
@@ -431,6 +433,17 @@ function drillTopic(topicId) {
       >
         <NotesLoadError v-if="notesFailed" @retry="reloadToNotes" @back="screen = 'home'" />
         <FollowAlongView v-else @back="screen = 'home'" />
+      </motion.div>
+
+      <motion.div
+        v-else-if="screen === 'diagrams'"
+        key="diagrams"
+        :initial="enter"
+        :animate="show"
+        :exit="leave"
+        :transition="screenMove"
+      >
+        <DiagramsView @back="screen = 'home'" />
       </motion.div>
 
       <motion.div
