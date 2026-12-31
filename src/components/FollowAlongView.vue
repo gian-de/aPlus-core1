@@ -115,15 +115,17 @@ async function jump() {
         {{ matchSummary.cards }} {{ matchSummary.cards === 1 ? "note" : "notes" }} match “{{ query.trim() }}”
       </p>
 
-      <div class="grouped mt-3 flex min-h-14 items-center gap-3 px-4 py-1.5">
-        <label for="follow-along-jump" class="shrink-0 text-[0.9375rem] font-medium">
+      <div
+        class="grouped mt-3 flex flex-col gap-0.5 px-4 py-1.5 sm:min-h-14 sm:flex-row sm:items-center sm:gap-3"
+      >
+        <label for="follow-along-jump" class="shrink-0 pt-1 text-[0.9375rem] font-medium sm:pt-0">
           Jump to a lesson
         </label>
         <select
           id="follow-along-jump"
           v-model="jumpId"
           aria-label="Jump to a lesson"
-          class="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[0.9375rem] font-medium text-ink"
+          class="min-h-11 w-full min-w-0 rounded-lg bg-transparent pr-9 text-[0.9375rem] font-medium text-ink sm:flex-1"
           @change="jump"
         >
           <option value="" disabled>Pick a lesson…</option>

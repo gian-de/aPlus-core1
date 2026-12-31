@@ -170,6 +170,23 @@ test("no leftover light-theme or iOS blue tokens remain", () => {
   assert.ok(r > g + 40 && r > b + 40 && b > g, `accent ${tokens.accent} should be a burgundy red`)
 })
 
+test("native selects and date inputs follow the dark theme instead of browser defaults", () => {
+  const select = css.match(/^\s*select\s*\{([^}]*)\}/m)
+  assert.ok(select, "style.css needs a select rule")
+  assert.match(select[1], /appearance:\s*none/, "selects should hide the default browser arrow chrome")
+  assert.match(select[1], /background-image:\s*url\("data:image\/svg\+xml/, "selects need the themed chevron")
+  assert.match(select[1], /color:\s*var\(--ink\)/, "select text should use the ink token")
+  const options = css.match(/select option,\s*select optgroup\s*\{([^}]*)\}/)
+  assert.ok(options, "style.css needs a select option/optgroup rule")
+  assert.match(options[1], /background-color:\s*var\(--card\)/, "dropdown rows need a dark surface")
+  assert.match(options[1], /color:\s*var\(--ink\)/, "dropdown rows need light text (never light-on-white)")
+  assert.match(
+    css,
+    /input\[type="date"\]\s*\{[^}]*color-scheme:\s*dark/,
+    "date inputs should use the dark picker",
+  )
+})
+
 test("browser chrome, manifest, icon and confetti match the dark burgundy palette", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8")
   const manifest = readFileSync(new URL("../vite.config.js", import.meta.url), "utf8")

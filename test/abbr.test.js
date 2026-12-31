@@ -416,8 +416,10 @@ test("the fake-expansion word swaps are single words that keep the same starting
 test("every abbreviation has same-initial fake expansions for easy and hard decoys", () => {
   const abbrCards = abbrBank.cards.filter((card) => card.kind === "abbr")
   const realFulls = new Set(abbrCards.map((card) => card.full.toLowerCase()))
+  const everyFake = []
   for (const card of abbrCards) {
     const { single, double } = card.fakes
+    everyFake.push(...single, ...double)
     assert.ok(single.length >= 4, `${card.abbr} needs at least 4 single-word swaps (has ${single.length})`)
     assert.ok(single.length + double.length >= 5, `${card.abbr} needs at least 5 fakes for 6 choices`)
     const swappablePositions = new Set(single.map((fake) => fake.position))
@@ -456,6 +458,30 @@ test("every abbreviation has same-initial fake expansions for easy and hard deco
       assert.equal(changed.length, 2, `${card.abbr}: double swap "${fake.text}" changes two words`)
     }
   }
+  // No fake may repeat a word ("Dual Inline Module Module", "System as a System").
+  for (const fake of everyFake) {
+    const words = fake.text.toLowerCase().match(/[a-z0-9]+/g)
+    assert.equal(new Set(words).size, words.length, `"${fake.text}" repeats a word`)
+  }
+  // The user's FTP example: one-word swaps like Folder / Transmission must be in the pool.
+  const ftp = abbrBank.cardById.get("abbr/ftp")
+  assert.equal(ftp.full, "File Transfer Protocol")
+  const ftpFakes = [...ftp.fakes.single, ...ftp.fakes.double].map((fake) => fake.text)
+  for (const expected of [
+    "Folder Transfer Protocol",
+    "File Transmission Protocol",
+    "Folder Transmission Protocol",
+    "Fast Transfer Protocol",
+    "File Transport Protocol",
+  ]) {
+    assert.ok(ftpFakes.includes(expected), `FTP fakes should include "${expected}"`)
+  }
+  assert.ok(
+    ftp.fakes.single.some(
+      (fake) => diffPositions(ftp.full, fake.text).length === 1 && fake.text !== ftp.full,
+    ),
+    "FTP has single-word swaps",
+  )
 })
 
 test("fake explanations point out the changed word or give the real expansion", () => {

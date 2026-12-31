@@ -234,7 +234,7 @@ const domains = computed(() =>
               <select
                 :value="plan.dailyGoal"
                 aria-label="Daily question goal"
-                class="mt-1 min-h-11 rounded-xl bg-fill px-3 text-[0.9375rem] font-medium text-ink"
+                class="mt-1 min-h-11 rounded-xl bg-fill py-2 pr-9 pl-3 text-[0.9375rem] font-medium text-ink"
                 @change="setDailyGoal(Number($event.target.value))"
               >
                 <option v-for="opt in goalOptions" :key="opt" :value="opt">{{ opt }} questions</option>

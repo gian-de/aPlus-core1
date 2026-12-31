@@ -81,13 +81,17 @@ function jump(event) {
         Quick visual references. Swipe left or right, or jump straight to the diagram you want to look at.
       </p>
 
-      <div class="grouped mt-5 flex min-h-14 items-center gap-3 px-4 py-1.5">
-        <label for="diagram-jump" class="shrink-0 text-[0.9375rem] font-medium">Jump to a diagram</label>
+      <div
+        class="grouped mt-5 flex flex-col gap-0.5 px-4 py-1.5 sm:min-h-14 sm:flex-row sm:items-center sm:gap-3"
+      >
+        <label for="diagram-jump" class="shrink-0 pt-1 text-[0.9375rem] font-medium sm:pt-0">
+          Jump to a diagram
+        </label>
         <select
           id="diagram-jump"
           :value="activeId"
           aria-label="Jump to a diagram"
-          class="min-h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[0.9375rem] font-medium text-ink"
+          class="min-h-11 w-full min-w-0 rounded-lg bg-transparent pr-9 text-[0.9375rem] font-medium text-ink sm:flex-1"
           @change="jump"
         >
           <option v-for="(diagram, index) in diagrams" :key="diagram.id" :value="diagram.id">

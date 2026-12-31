@@ -83,6 +83,9 @@ export function fakeExpansionPools(full, realFullNamesLower = new Set()) {
     const key = text.toLowerCase()
     if (seen.has(key) || realFullNamesLower.has(key)) return
     if (!sameInitials(full, text)) return
+    // Skip fakes that repeat a word ("System as a System", "Dual Inline Module Module").
+    const words = tokenChunks(text).map((chunk) => chunk.text.toLowerCase())
+    if (new Set(words).size !== words.length) return
     seen.add(key)
     list.push({ text, position })
   }
